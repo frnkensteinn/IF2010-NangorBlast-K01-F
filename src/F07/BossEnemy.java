@@ -1,5 +1,13 @@
-// CONTOH SEMENTARA.
-// Ganti dengan BossEnemy.java final dari anggota bagian Boss.
+// BossEnemy merupakan jenis Enemy khusus yang memiliki health lebih besar daripada Enemy biasa.
 
-public abstract class BossEnemy extends Enemy {
+public class BossEnemy extends Enemy {
+
+    // Constructor untuk membuat BossEnemy dengan health awal sebesar 5.
+    public BossEnemy(Position position) {
+        super(position, 5); // Menginisialisasi posisi dan health melalui constructor Enemy.
+    }
+
+    // Mengembalikan simbol B untuk membedakan BossEnemy dari Enemy biasa.
+    @Override
+    public char getSymbol() { return 'B'; }
 }

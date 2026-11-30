@@ -1,18 +1,19 @@
-// COMMAND PATTERN
-// Menjalankan aksi pergerakan Player.
+// MoveCommand merupakan implementasi PlayerCommand untuk menjalankan pergerakan Player.
 
 public class MoveCommand implements PlayerCommand {
 
-    private Player player;
-    private Direction direction;
-    private GameMap map;
+    private final Player player; // Menyimpan Player yang akan digerakkan.
+    private final Direction direction; // Menyimpan arah pergerakan yang akan dilakukan.
+    private final GameMap map; // Menyimpan map yang digunakan untuk memeriksa area pergerakan.
 
+    // Constructor untuk menghubungkan Player, arah pergerakan, dan map.
     public MoveCommand(Player player, Direction direction, GameMap map) {
-        this.player = player;
-        this.direction = direction;
-        this.map = map;
+        this.player = player; // Menyimpan Player yang akan menerima perintah.
+        this.direction = direction; // Menyimpan arah pergerakan.
+        this.map = map; // Menyimpan map tempat Player bergerak.
     }
 
+    // Menjalankan perintah pergerakan melalui method move() milik Player.
     public void execute() {
         player.move(direction, map);
     }

@@ -1,181 +1,169 @@
-// F01 - PLAYER
-// Dependency dari bagian lain:
-// GameMap = F07, Bomb = bagian Bomb, PowerUp = bagian PowerUp.
-// Cocokkan constructor dan method dependency setelah kode mereka tersedia.
+// Player merepresentasikan karakter yang dikendalikan pemain dalam permainan.
+// Class ini mengelola posisi, nyawa, kemampuan bom, arah gerak, dan kondisi Player.
 
 public class Player {
 
-    private int playerId;
-    private Position position;
-    private Direction direction;
-    private int lives;
-    private int bombCapacity;
-    private int activeBombs;
-    private int blastRange;
-    private double speed;
-    private boolean invulnerable;
-    private boolean remoteUnlocked;
-    private PlayerState currentState;
+    private final int playerId; // Menyimpan identitas unik Player.
+    private Position position; // Menyimpan posisi Player pada map.
+    private Direction direction = Direction.DOWN; // Menyimpan arah hadap Player, dengan arah awal ke bawah.
+    private int lives = 3; // Menyimpan jumlah nyawa awal Player.
+    private int bombCapacity = 1; // Menyimpan jumlah maksimum bom yang dapat dipasang bersamaan.
+    private int activeBombs = 0; // Menyimpan jumlah bom milik Player yang saat ini masih aktif.
+    private int blastRange = 1; // Menyimpan jangkauan ledakan bom Player.
+    private double speed = 1.0; // Menyimpan kecepatan pergerakan Player.
+    private boolean invulnerable = false; // Menandai apakah Player sedang kebal terhadap damage.
+    private boolean remoteUnlocked = false; // Menandai apakah kemampuan RemoteBomb sudah terbuka.
+    private PlayerState currentState = new NormalState(); // Menyimpan state yang sedang mengatur perilaku Player.
+    private BombType selectedBombType = BombType.NORMAL; // Menyimpan jenis bom yang sedang dipilih Player.
 
-    private static final int MAX_LIVES = 5;
-    private static final int MAX_BOMB_CAPACITY = 3;
-    private static final int MAX_BLAST_RANGE = 5;
+    private static final int MAX_LIVES = 5; // Menentukan batas maksimum nyawa Player.
+    private static final int MAX_BOMB_CAPACITY = 3; // Menentukan batas maksimum kapasitas bom Player.
+    private static final int MAX_BLAST_RANGE = 5; // Menentukan batas maksimum jangkauan ledakan bom.
 
+    // Constructor untuk membuat Player dengan ID dan posisi awal tertentu.
     public Player(int playerId, Position position) {
-        this.playerId = playerId;
-        this.position = position;
-        this.direction = Direction.DOWN;
-        this.lives = 3;
-        this.bombCapacity = 1;
-        this.activeBombs = 0;
-        this.blastRange = 1;
-        this.speed = 1.0;
-        this.invulnerable = false;
-        this.remoteUnlocked = false;
-        this.currentState = new NormalState();
+        if (position == null) throw new IllegalArgumentException("Position tidak boleh null"); // Memastikan posisi awal tersedia.
+
+        this.playerId = playerId; // Menyimpan ID Player.
+        this.position = position; // Menyimpan posisi awal Player.
     }
 
+    // Meminta state aktif untuk menangani pergerakan Player.
     public void move(Direction dir, GameMap map) {
         currentState.handleMove(this, dir, map);
     }
 
+    // Memasang bom sesuai jenis bom yang sedang dipilih Player.
     public void placeBomb() {
-        if (activeBombs >= bombCapacity) {
-            return;
-        }
+        if (activeBombs >= bombCapacity || Game.getInstance().hasBombAt(position)) return; // Memastikan kapasitas belum penuh dan posisi belum memiliki bom.
 
-        // Dependency: BombFactory berasal dari F01.
-        // Game berasal dari bagian anggota lain.
-        Bomb bomb = BombFactory.createBomb(
-            selectedBombType, position, blastRange, this
-        );
-
-        if (bomb != null) {
-            Game.getInstance().addBomb(bomb);
-            activeBombs++;
-        }
+        Bomb bomb = BombFactory.createBomb(selectedBombType, position, blastRange, this); // Membuat bom sesuai pilihan Player.
+        if (bomb != null && Game.getInstance().addBomb(bomb)) activeBombs++; // Menambahkan bom ke Game dan menghitung jumlah bom aktif jika berhasil.
     }
 
+    // Mengubah jenis bom yang sedang digunakan Player.
     public void selectBombType(BombType type) {
-        if (type == BombType.REMOTE && !remoteUnlocked) {
-            return;
-        }
+        if (type == null || (type == BombType.REMOTE && !remoteUnlocked)) return; // Menolak pilihan kosong atau RemoteBomb yang belum terbuka.
 
-        selectedBombType = type;
+        selectedBombType = type; // Menyimpan jenis bom yang dipilih.
     }
 
+    // Memerintahkan Game untuk meledakkan RemoteBomb milik Player.
     public void detonateRemote() {
-        if (!remoteUnlocked) {
-            return;
-        }
-
-        // Dependency: daftar Bomb dikelola oleh Game.
-        Game.getInstance().detonateRemoteBombs(this);
+        if (remoteUnlocked) Game.getInstance().detonateRemoteBombs(this); // Hanya dapat dilakukan jika kemampuan RemoteBomb sudah terbuka.
     }
 
+    // Meminta state aktif untuk menangani damage yang diterima Player.
     public void takeDamage() {
         currentState.handleDamage(this);
     }
 
+    // Mengganti state Player dan memperbarui status invulnerability.
     public void setState(PlayerState state) {
-        currentState = state;
-        invulnerable = state instanceof InvulnerableState;
+        if (state == null) return; // Mengabaikan state yang tidak valid.
+
+        currentState = state; // Menyimpan state baru.
+        invulnerable = state instanceof InvulnerableState; // Menyesuaikan status kebal berdasarkan jenis state baru.
     }
 
+    // Memperbarui perilaku state Player berdasarkan waktu yang berlalu.
     public void update(double deltaTime, GameMap map) {
         currentState.update(this, deltaTime, map);
     }
 
-    // Dipakai untuk mengembalikan kapasitas setelah Bomb meledak.
+    // Mengurangi jumlah bom aktif setelah salah satu bom milik Player meledak.
     public void bombExploded() {
-        if (activeBombs > 0) {
-            activeBombs--;
-        }
+        if (activeBombs > 0) activeBombs--; // Memastikan jumlah bom aktif tidak menjadi negatif.
     }
 
-    // Dipakai oleh PowerUp.
+    // Menambah kapasitas bom hingga batas maksimum.
     public void increaseBombCapacity() {
-        if (bombCapacity < MAX_BOMB_CAPACITY) {
-            bombCapacity++;
-        }
+        if (bombCapacity < MAX_BOMB_CAPACITY) bombCapacity++;
     }
 
+    // Menambah jangkauan ledakan hingga batas maksimum.
     public void increaseBlastRange() {
-        if (blastRange < MAX_BLAST_RANGE) {
-            blastRange++;
-        }
+        if (blastRange < MAX_BLAST_RANGE) blastRange++;
     }
 
+    // Menambah nyawa Player hingga batas maksimum.
     public void increaseLife() {
-        if (lives < MAX_LIVES) {
-            lives++;
-        }
+        if (lives < MAX_LIVES) lives++;
     }
 
+    // Membuka kemampuan menggunakan RemoteBomb.
     public void unlockRemote() {
         remoteUnlocked = true;
     }
 
+    // Memindahkan Player ke titik spawn yang tidak sedang ditempati setelah kehilangan nyawa.
     public void respawn(GameMap map) {
-        // Respawn menggunakan posisi spawn atau posisi kosong terdekat.
-        // Penentuan posisi disesuaikan dengan implementasi GameMap F07.
+        if (map == null || lives <= 0) return; // Respawn hanya dilakukan jika map tersedia dan Player masih memiliki nyawa.
+
+        java.util.List<Position> spawns = map.getPlayerSpawns(); // Mengambil seluruh posisi spawn Player yang tersedia.
+
+        for (Position spawn : spawns) {
+            if (!Game.getInstance().isOccupied(spawn)) { // Memeriksa apakah titik spawn tidak ditempati Player, Enemy, atau bom.
+                position = spawn; // Memindahkan Player ke titik spawn yang tersedia.
+                setState(new InvulnerableState()); // Memberikan kekebalan sementara setelah respawn.
+                return; // Menghentikan pencarian setelah menemukan titik spawn.
+            }
+        }
+
+        // Jika semua titik spawn terisi, Player tetap berada di posisi terakhir dan memperoleh kekebalan sementara.
         setState(new InvulnerableState());
     }
 
-    public int getPlayerId() {
-        return playerId;
-    }
+    // Mengembalikan ID Player.
+    public int getPlayerId() { return playerId; }
 
-    public Position getPosition() {
-        return position;
-    }
+    // Mengembalikan posisi Player.
+    public Position getPosition() { return position; }
 
-    public Direction getDirection() {
-        return direction;
-    }
+    // Mengembalikan arah hadap Player.
+    public Direction getDirection() { return direction; }
 
-    public int getLives() {
-        return lives;
-    }
+    // Mengembalikan jumlah nyawa Player.
+    public int getLives() { return lives; }
 
-    public int getBombCapacity() {
-        return bombCapacity;
-    }
+    // Mengembalikan kapasitas maksimum bom Player.
+    public int getBombCapacity() { return bombCapacity; }
 
-    public int getActiveBombs() {
-        return activeBombs;
-    }
+    // Mengembalikan jumlah bom Player yang sedang aktif.
+    public int getActiveBombs() { return activeBombs; }
 
-    public int getBlastRange() {
-        return blastRange;
-    }
+    // Mengembalikan jangkauan ledakan bom Player.
+    public int getBlastRange() { return blastRange; }
 
-    public double getSpeed() {
-        return speed;
-    }
+    // Mengembalikan kecepatan pergerakan Player.
+    public double getSpeed() { return speed; }
 
-    public boolean isInvulnerable() {
-        return invulnerable;
-    }
+    // Mengembalikan status apakah Player sedang kebal.
+    public boolean isInvulnerable() { return invulnerable; }
 
-    public boolean isRemoteUnlocked() {
-        return remoteUnlocked;
-    }
+    // Mengembalikan status apakah kemampuan RemoteBomb sudah terbuka.
+    public boolean isRemoteUnlocked() { return remoteUnlocked; }
 
+    // Mengembalikan jenis bom yang sedang dipilih.
+    public BombType getSelectedBombType() { return selectedBombType; }
+
+    // Mengubah posisi Player jika posisi baru tidak null.
     public void setPosition(Position position) {
-        this.position = position;
+        if (position != null) this.position = position;
     }
 
+    // Mengubah arah hadap Player jika arah baru tidak null.
+    public void setDirection(Direction direction) {
+        if (direction != null) this.direction = direction;
+    }
+
+    // Mengubah kecepatan Player dengan memastikan nilainya minimal 0.1.
     public void setSpeed(double speed) {
-        this.speed = speed;
+        this.speed = Math.max(0.1, speed);
     }
 
+    // Mengurangi satu nyawa Player jika jumlah nyawa masih lebih dari nol.
     public void loseLife() {
-        if (lives > 0) {
-            lives--;
-        }
+        if (lives > 0) lives--;
     }
-
-    // Tambahan atribut untuk menyimpan tipe Bomb yang dipilih.
-    private BombType selectedBombType = BombType.NORMAL;
 }

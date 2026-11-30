@@ -1,37 +1,44 @@
-// Dependency: Bomb berasal dari bagian Bomb.
-// Tile ini dapat dihancurkan oleh ledakan.
+// DestructibleBlock merupakan blok yang awalnya menghalangi pergerakan dan ledakan,
+// tetapi dapat dihancurkan oleh ledakan yang memenuhi ketentuannya.
 
 public class DestructibleBlock extends Tile {
 
-    private boolean destroyed;
+    private boolean destroyed; // Menandai apakah blok sudah dihancurkan.
 
+    // Constructor untuk membuat blok yang awalnya tidak dapat dilewati dan menghalangi ledakan.
     public DestructibleBlock(Position position) {
-        super(position, false, true);
-        destroyed = false;
+        super(position, false, true); // Mengatur walkable menjadi false dan blocksExplosion menjadi true.
     }
 
-    public void onStep(Player player, Direction dir, GameMap map) {
-    }
+    // Tidak memberikan efek khusus ketika diinjak karena blok belum dapat dilewati.
+    public void onStep(Player player, Direction dir, GameMap map) { }
 
-    public void update(double deltaTime) {
-    }
+    // Tidak memiliki kondisi yang perlu diperbarui.
+    public void update(double deltaTime) { }
 
+    // Mengembalikan simbol sesuai kondisi blok.
     public char getSymbol() {
-        return destroyed ? '.' : 'D';
+        return destroyed ? '.' : 'D'; // Menggunakan titik jika sudah hancur dan D jika masih utuh.
     }
 
+    // Menghancurkan blok sehingga dapat dilewati dan tidak lagi menghalangi ledakan.
     public void destroy() {
-        destroyed = true;
-        walkable = true;
-        blocksExplosion = false;
+        destroyed = true; // Menandai blok sudah dihancurkan.
+        walkable = true; // Membuat posisi blok dapat dilewati.
+        blocksExplosion = false; // Menghilangkan kemampuan blok untuk menghalangi ledakan.
     }
 
-    public boolean onExplosion(Bomb bomb) {
-        if (bomb == null || destroyed) {
-            return false;
-        }
+    // Mengembalikan status apakah blok sudah dihancurkan.
+    public boolean isDestroyed() { return destroyed; }
 
-        destroy();
-        return true;
+    // Memeriksa apakah blok dapat dihancurkan oleh bom tertentu.
+    public boolean onExplosion(Bomb bomb) {
+        if (destroyed || bomb == null) return false; // Menolak jika blok sudah hancur atau bom tidak tersedia.
+
+        if (this instanceof ReinforcedBlock && !bomb.canDestroyReinforced())
+            return false; // ReinforcedBlock hanya dapat dihancurkan oleh bom yang memiliki kemampuan khusus.
+
+        destroy(); // Menghancurkan blok jika syarat terpenuhi.
+        return true; // Menandakan bahwa blok berhasil dihancurkan.
     }
 }

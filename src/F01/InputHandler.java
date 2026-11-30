@@ -1,23 +1,23 @@
-// COMMAND PATTERN
-// Memetakan input keyboard ke command yang sesuai.
+// InputHandler menghubungkan tombol yang ditekan dengan PlayerCommand yang sesuai.
 
 public class InputHandler {
 
-    private java.util.Map<String, PlayerCommand> commands;
+    // Menyimpan pasangan tombol dan command yang akan dijalankan ketika tombol ditekan.
+    private final java.util.Map<String, PlayerCommand> commands =
+        new java.util.HashMap<String, PlayerCommand>();
 
-    public InputHandler() {
-        commands = new java.util.HashMap<String, PlayerCommand>();
-    }
-
+    // Mendaftarkan command untuk tombol tertentu.
     public void setCommand(String key, PlayerCommand command) {
-        commands.put(key, command);
+        // Memastikan tombol dan command tidak null sebelum disimpan.
+        if (key != null && command != null)
+            commands.put(key.toLowerCase(), command); // Menyimpan tombol dalam huruf kecil agar tidak bergantung pada kapitalisasi.
     }
 
+    // Memproses tombol yang diterima dan menjalankan command yang terdaftar.
     public void handleInput(String key) {
-        PlayerCommand command = commands.get(key);
+        if (key == null) return; // Menghentikan proses jika tidak ada tombol yang diterima.
 
-        if (command != null) {
-            command.execute();
-        }
+        PlayerCommand command = commands.get(key.toLowerCase()); // Mencari command berdasarkan tombol yang ditekan.
+        if (command != null) command.execute(); // Menjalankan command jika tombol tersebut sudah memiliki pemetaan.
     }
 }

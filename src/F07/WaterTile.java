@@ -1,21 +1,23 @@
+// WaterTile merupakan tile air yang dapat dilewati Player dan tidak menghalangi ledakan.
+// Player yang menginjaknya akan mengalami penurunan kecepatan.
+
 public class WaterTile extends Tile {
 
-    private double speedMultiplier = 0.5;
+    private final double speedMultiplier = 0.5; // Menentukan kecepatan Player ketika menginjak air, yaitu 50% dari nilai normal.
 
+    // Constructor untuk membuat tile air yang dapat dilewati dan tidak menghalangi ledakan.
     public WaterTile(Position position) {
-        super(position, true, false);
+        super(position, true, false); // Mengatur walkable menjadi true dan blocksExplosion menjadi false.
     }
 
+    // Mengurangi kecepatan Player ketika menginjak tile air.
     public void onStep(Player player, Direction dir, GameMap map) {
-        // Efek speed harus diterapkan satu kali saat memasuki tile,
-        // bukan dikalikan terus-menerus setiap update.
-        player.setSpeed(speedMultiplier);
+        if (player != null) player.setSpeed(speedMultiplier); // Mengatur kecepatan Player menjadi 0.5 jika Player tersedia.
     }
 
-    public void update(double deltaTime) {
-    }
+    // Tidak memiliki kondisi yang perlu diperbarui.
+    public void update(double deltaTime) { }
 
-    public char getSymbol() {
-        return 'W';
-    }
+    // Mengembalikan simbol W untuk menggambarkan tile air.
+    public char getSymbol() { return 'W'; }
 }

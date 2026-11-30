@@ -1,10 +1,9 @@
-// CONTOH SEMENTARA.
-// Ganti dengan GameState.java final dari anggota bagian Game.
+// GameState merupakan enum untuk merepresentasikan kondisi sesi permainan.
 
 public enum GameState {
-    MENU,
-    PLAYING,
-    PAUSED,
-    WIN,
-    LOSE
+    MENU,    // Permainan berada di menu awal.
+    PLAYING, // Permainan sedang berlangsung.
+    PAUSED,  // Permainan sedang dijeda.
+    WIN,     // Permainan berakhir dengan kemenangan.
+    LOSE     // Permainan berakhir dengan kekalahan.
 }

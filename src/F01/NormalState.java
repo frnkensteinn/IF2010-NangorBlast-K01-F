@@ -1,21 +1,22 @@
-// STATE PATTERN
-// Perilaku Player saat berada dalam kondisi normal.
+// NormalState merepresentasikan kondisi Player normal, yaitu tidak sedang kebal terhadap damage.
 
 public class NormalState implements PlayerState {
 
+    // Menangani pergerakan Player dengan bantuan PlayerMovement.
     public void handleMove(Player player, Direction dir, GameMap map) {
-        // Pergerakan ditangani oleh Player.
-        // Implementasi collision menggunakan GameMap.
+        PlayerMovement.move(player, dir, map); // Menjalankan logika pergerakan yang digunakan bersama oleh state lain.
     }
 
+    // Menangani kondisi ketika Player menerima damage.
     public void handleDamage(Player player) {
-        player.loseLife();
+        if (player.getLives() <= 0) return; // Mengabaikan damage jika Player sudah tidak memiliki nyawa.
 
-        if (player.getLives() > 0) {
-            player.setState(new InvulnerableState());
-        }
+        player.loseLife(); // Mengurangi satu nyawa Player.
+
+        if (player.getLives() > 0)
+            player.respawn(Game.getInstance().getMap()); // Memindahkan Player ke titik spawn jika masih memiliki nyawa.
     }
 
-    public void update(Player player, double deltaTime, GameMap map) {
-    }
+    // Tidak ada perubahan khusus selama Player berada dalam kondisi normal.
+    public void update(Player player, double deltaTime, GameMap map) { }
 }
