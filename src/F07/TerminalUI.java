@@ -1,80 +1,292 @@
+
 // TerminalUI merupakan adapter Lanterna untuk menampilkan map, objek permainan,
 // status Player, timer, score, dan instruksi kontrol pada terminal.
 
+import com.googlecode.lanterna.TextColor;
 import com.googlecode.lanterna.graphics.TextGraphics;
 import com.googlecode.lanterna.screen.Screen;
+import com.googlecode.lanterna.TerminalSize;
 import java.io.IOException;
 
 public class TerminalUI {
 
-    private final Screen screen; // Menyimpan Screen Lanterna yang digunakan untuk menggambar tampilan permainan.
+    private final Screen screen;
 
     // Constructor untuk menghubungkan TerminalUI dengan Screen.
     public TerminalUI(Screen screen) {
-        this.screen = screen; // Menyimpan Screen yang akan digunakan untuk rendering.
+        this.screen = screen;
     }
 
-    // Menggambar ulang seluruh tampilan permainan berdasarkan kondisi map dan sesi saat ini.
+    // Menggambar ulang seluruh tampilan permainan.
     public void render(GameMap map, MultiplayerSession session) throws IOException {
-        screen.clear(); // Membersihkan tampilan sebelumnya sebelum menggambar frame baru.
+        screen.clear();
 
-        TextGraphics graphics = screen.newTextGraphics(); // Membuat objek untuk menampilkan teks dan simbol pada terminal.
+        TextGraphics graphics = screen.newTextGraphics();
+        TerminalSize size = screen.getTerminalSize();
 
-        graphics.putString(0, 0, "=== NANGOR BLAST ===  |  WASD: P1  |  ARROW: P2  |  ESC: EXIT"); // Menampilkan judul dan petunjuk kontrol.
+        int terminalWidth = size.getColumns();
+        int terminalHeight = size.getRows();
 
-        // Menggambar setiap tile pada map.
+        // Menentukan ukuran tile berdasarkan ukuran window.
+        int tileWidth = terminalWidth >= 50 ? 3 : 2;
+        int tileHeight = terminalHeight >= 27 ? 2 : 1;
+
+        int mapWidth = map.getWidth() * tileWidth;
+        int mapHeight = map.getHeight() * tileHeight;
+
+        // Memusatkan map pada window.
+        int startX = Math.max(0, (terminalWidth - mapWidth) / 2);
+        int startY = 2;
+
+        // Judul permainan.
+        String title = "=== NANGOR BLAST ===";
+        graphics.setForegroundColor(TextColor.ANSI.CYAN);
+        graphics.putString(
+            Math.max(0, (terminalWidth - title.length()) / 2),
+            0,
+            title
+        );
+
+        // Menggambar map.
         for (int y = 0; y < map.getHeight(); y++) {
             for (int x = 0; x < map.getWidth(); x++) {
-                Position pos = new Position(x, y); // Membuat posisi berdasarkan koordinat tile.
-                char symbol = map.getSymbolAt(pos); // Mengambil simbol dasar tile.
 
-                // Mengganti simbol tile dengan simbol bom jika terdapat bom pada posisi tersebut.
-                for (Bomb bomb : Game.getInstance().getBombs())
-                    if (bomb.getPosition().equals(pos)) symbol = 'o';
+                Position pos = new Position(x, y);
+                char symbol = map.getSymbolAt(pos);
 
-                // Mengganti simbol dengan simbol Enemy jika terdapat Enemy yang belum dikalahkan.
-                for (Enemy enemy : Game.getInstance().getEnemies())
-                    if (!enemy.isDefeated() && enemy.getPosition().equals(pos))
-                        symbol = enemy.getSymbol();
-
-                int playerIndex = 0; // Menyimpan urutan Player untuk membedakan simbol masing-masing.
-
-                // Menggambar Player yang masih hidup pada posisi masing-masing.
-                for (Player player : session.getPlayers()) {
-                    if (player.getLives() > 0 && player.getPosition().equals(pos))
-                        symbol = (char) ('1' + playerIndex); // Menggunakan simbol 1 untuk Player pertama, 2 untuk Player kedua, dan seterusnya.
-
-                    playerIndex++; // Melanjutkan indeks untuk Player berikutnya.
+                // Menggambar bom.
+                for (Bomb bomb : Game.getInstance().getBombs()) {
+                    if (bomb.getPosition().equals(pos)) {
+                        symbol = 'o';
+                    }
                 }
 
-                graphics.putString(x + 2, y + 2, String.valueOf(symbol)); // Menampilkan simbol tile atau objek pada koordinat terminal.
+                // Menggambar Enemy.
+                for (Enemy enemy : Game.getInstance().getEnemies()) {
+                    if (!enemy.isDefeated() && enemy.getPosition().equals(pos)) {
+                        symbol = enemy.getSymbol();
+                    }
+                }
+
+                // Menggambar Player.
+                int playerIndex = 0;
+
+                for (Player player : session.getPlayers()) {
+                    if (player.getLives() > 0 && player.getPosition().equals(pos)) {
+                        symbol = (char) ('1' + playerIndex);
+                    }
+
+                    playerIndex++;
+                }
+
+                drawTile(
+                    graphics,
+                    startX + x * tileWidth,
+                    startY + y * tileHeight,
+                    symbol,
+                    tileWidth,
+                    tileHeight
+                );
             }
         }
 
-        int statusY = map.getHeight() + 3; // Menentukan baris terminal untuk mulai menampilkan informasi status Player.
+        // Menggambar informasi status permainan.
+        int statusY = startY + mapHeight + 1;
 
-        // Menampilkan informasi setiap Player.
+        graphics.setForegroundColor(TextColor.ANSI.WHITE);
+        graphics.putString(startX, statusY++, "PLAYER STATUS");
+
         for (Player player : session.getPlayers()) {
-            graphics.putString(0, statusY++, "P" + player.getPlayerId()
-                + " | Lives: " + player.getLives()
-                + " | Bombs: " + player.getActiveBombs() + "/" + player.getBombCapacity()
-                + " | Range: " + player.getBlastRange()
-                + (player.isInvulnerable() ? " | INVULNERABLE" : ""));
+
+            graphics.setForegroundColor(
+                player.getPlayerId() == 1
+                    ? TextColor.ANSI.CYAN
+                    : TextColor.ANSI.GREEN
+            );
+
+            graphics.putString(
+                startX,
+                statusY++,
+                "P" + player.getPlayerId()
+                    + " | Lives: " + player.getLives()
+                    + " | Bombs: " + player.getActiveBombs()
+                    + "/" + player.getBombCapacity()
+                    + " | Range: " + player.getBlastRange()
+                    + (player.isInvulnerable() ? " | INVULNERABLE" : "")
+            );
         }
 
-        // Menampilkan sisa waktu, shared score, dan status permainan.
-        graphics.putString(0, statusY++, "Time: " + (int) Math.ceil(session.getTimer().getRemainingTime())
-            + " | Score: " + session.getSharedScore()
-            + " | State: " + session.getGameState());
+        // Timer, score, dan state.
+        graphics.setForegroundColor(TextColor.ANSI.YELLOW);
 
-        // Menampilkan petunjuk tombol untuk Player 1 dan Player 2.
-        graphics.putString(0, statusY, "P1: WASD + SPACE bomb + E remote | P2: arrows + M bomb + N remote | 1/2/3 select bomb");
+        graphics.putString(
+            startX,
+            statusY++,
+            "TIME: " + (int) Math.ceil(session.getTimer().getRemainingTime())
+                + " | SCORE: " + session.getSharedScore()
+                + " | STATE: " + session.getGameState()
+        );
 
-        // Menampilkan pesan khusus ketika permainan berakhir.
-        if (session.getGameState() == GameState.WIN || session.getGameState() == GameState.LOSE) {
-            graphics.putString(0, statusY + 2, "GAME " + session.getGameState() + " - tekan ESC untuk keluar");
+        // Instruksi kontrol.
+        graphics.setForegroundColor(TextColor.ANSI.WHITE);
+
+        graphics.putString(
+            startX,
+            statusY++,
+            "P1: WASD + SPACE + E  |  P2: ARROWS + M + N"
+        );
+
+        graphics.putString(
+            startX,
+            statusY++,
+            "BOMB: 1 NORMAL | 2 PUMPED | 3 REMOTE | ESC: EXIT"
+        );
+
+        // Pesan ketika permainan selesai.
+        if (session.getGameState() == GameState.WIN
+                || session.getGameState() == GameState.LOSE) {
+
+            graphics.setForegroundColor(
+                session.getGameState() == GameState.WIN
+                    ? TextColor.ANSI.GREEN
+                    : TextColor.ANSI.RED
+            );
+
+            graphics.putString(
+                startX,
+                statusY + 1,
+                "GAME " + session.getGameState() + " - PRESS ESC TO EXIT"
+            );
         }
 
-        screen.refresh(); // Mengirim hasil gambar ke terminal agar tampilan terbaru terlihat.
+        screen.refresh();
+    }
+
+    // Menggambar satu tile berdasarkan simbol dan jenis objek.
+    private void drawTile(
+            TextGraphics graphics,
+            int x,
+            int y,
+            char symbol,
+            int tileWidth,
+            int tileHeight) {
+
+        TextColor color;
+
+        switch (symbol) {
+            case '#':
+                color = TextColor.ANSI.WHITE;
+                break;
+
+            case 'D':
+                color = TextColor.ANSI.YELLOW;
+                break;
+
+            case 'W':
+                color = TextColor.ANSI.BLUE;
+                break;
+
+            case 'S':
+                color = TextColor.ANSI.GREEN;
+                break;
+
+            case 'G':
+                color = TextColor.ANSI.MAGENTA;
+                break;
+
+            case 'P':
+            case '1':
+                color = TextColor.ANSI.CYAN;
+                break;
+
+            case '2':
+                color = TextColor.ANSI.GREEN;
+                break;
+
+            case 'E':
+                color = TextColor.ANSI.RED;
+                break;
+
+            case 'B':
+                color = TextColor.ANSI.MAGENTA;
+                break;
+
+            case 'X':
+                color = TextColor.ANSI.YELLOW;
+                break;
+
+            case 'o':
+                color = TextColor.ANSI.RED;
+                break;
+
+            default:
+                color = TextColor.ANSI.WHITE;
+                break;
+        }
+
+        graphics.setForegroundColor(color);
+
+        String tile;
+
+        switch (symbol) {
+            case '#':
+                tile = repeat('#', tileWidth);
+                break;
+
+            case 'W':
+                tile = tileWidth == 3 ? "~~~" : "~~";
+                break;
+
+            case 'G':
+                tile = tileWidth == 3 ? "[G]" : "G";
+                break;
+
+            case 'S':
+                tile = tileWidth == 3 ? "[S]" : "S";
+                break;
+
+            case 'D':
+                tile = tileWidth == 3 ? " D " : "D";
+                break;
+
+            case 'X':
+                tile = tileWidth == 3 ? " X " : "X";
+                break;
+
+            default:
+                tile = tileWidth == 3
+                    ? " " + symbol + " "
+                    : String.valueOf(symbol);
+                break;
+        }
+
+        // Menampilkan tile pada baris pertama.
+        graphics.putString(x, y, tile);
+
+        // Baris kedua digunakan untuk memperbesar tinggi tile.
+        if (tileHeight == 2) {
+            String lowerTile;
+
+            if (symbol == '#') {
+                lowerTile = repeat('#', tileWidth);
+            } else if (symbol == 'W') {
+                lowerTile = "~~~";
+            } else {
+                lowerTile = repeat(' ', tileWidth);
+            }
+
+            graphics.putString(x, y + 1, lowerTile);
+        }
+    }
+
+    // Membuat string berisi karakter yang diulang.
+    private String repeat(char character, int count) {
+        StringBuilder result = new StringBuilder();
+
+        for (int i = 0; i < count; i++) {
+            result.append(character);
+        }
+
+        return result.toString();
     }
 }
