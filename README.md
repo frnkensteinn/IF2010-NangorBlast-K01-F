@@ -13,10 +13,10 @@ Pemain mengendalikan Deeper untuk mengalahkan 5 Normal Enemy dan Boss Leviathan,
 
 ## Cara Kompilasi dan Menjalankan
 ```bash
-make build   # kompilasi
-make run     # menjalankan permainan
-make clean   # membersihkan hasil build
-```
+make build     # kompilasi
+make run       # menjalankan permainan (CLI / Terminal)
+make run-gui   # menjalankan permainan (Swing GUI)
+make clean     # membersihkan hasil build
 
 ## Kontrol
 | Tombol | Aksi |

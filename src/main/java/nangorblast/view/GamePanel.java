@@ -8,6 +8,7 @@ import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JPanel;
@@ -60,6 +61,7 @@ public class GamePanel extends JPanel {
         refreshTimer.start();
     }
 
+    @SuppressWarnings("unchecked")
     public void syncFromGame() {
         try {
             Game game = Game.getInstance();
@@ -109,22 +111,48 @@ public class GamePanel extends JPanel {
             List<Position> expPositions = new ArrayList<>();
             if (exps != null) {
                 for (Explosion exp : exps) {
-                    if (exp != null && exp.isActive() && exp.getPosition() != null) {
-                        Position center = exp.getPosition();
-                        expPositions.add(center);
-                        int range = exp.getBlastRange();
-                        for (int i = 1; i <= range; i++) {
-                            expPositions.add(new Position(center.getX() + i, center.getY()));
-                            expPositions.add(new Position(center.getX() - i, center.getY()));
-                            expPositions.add(new Position(center.getX(), center.getY() + i));
-                            expPositions.add(new Position(center.getX(), center.getY() - i));
-                        }
+                    if (exp == null || !exp.isActive()) continue;
+                    List<Position> tiles = extractAffectedTiles(exp);
+                    if (tiles != null) {
+                        expPositions.addAll(tiles);
                     }
                 }
             }
             this.activeExplosions = expPositions;
         } catch (Exception ignored) {
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Position> extractAffectedTiles(Explosion exp) {
+        try {
+            Method m = exp.getClass().getMethod("getAffectedTiles");
+            Object res = m.invoke(exp);
+            if (res instanceof List) {
+                return (List<Position>) res;
+            }
+        } catch (Exception ignored) {
+        }
+
+        List<Position> fallback = new ArrayList<>();
+        Position center = exp.getPosition();
+        if (center == null) return fallback;
+        fallback.add(center);
+
+        int range = exp.getBlastRange();
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (int[] d : dirs) {
+            for (int i = 1; i <= range; i++) {
+                int nx = center.getX() + d[0] * i;
+                int ny = center.getY() + d[1] * i;
+                if (ny < 0 || ny >= mapGrid.length || nx < 0 || nx >= mapGrid[0].length) break;
+                char tile = mapGrid[ny][nx];
+                if (tile == '#' || tile == 'R' || tile == 'G') break;
+                fallback.add(new Position(nx, ny));
+                if (tile == 'D') break;
+            }
+        }
+        return fallback;
     }
 
     private void initDefaultBlueResortMap() {
