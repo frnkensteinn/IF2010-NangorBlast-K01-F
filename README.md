@@ -7,7 +7,7 @@ Kelompok K01-F · Map tipe **B: Blue Resort** (boss: Leviathan).
 Pemain mengendalikan Deeper untuk mengalahkan 5 Normal Enemy dan Boss Leviathan, lalu mencapai pintu keluar dalam 300 detik. Map Blue Resort memiliki Water Tile, Switch, dan Gate.
 
 ## Kebutuhan
-- Java JDK 21 (atau versi yang disepakati kelompok)
+- Java JDK 21 atau lebih baru
 - Gradle (sudah tersedia lewat Gradle Wrapper `gradlew`)
 - GNU Make
 
@@ -29,11 +29,29 @@ make clean   # membersihkan hasil build
 
 ## Struktur Repository
 ```
-src/      kode program Java
-config/   file map dan konfigurasi
-doc/      dokumen (class diagram, pembagian tugas, buklet)
-Makefile  otomasi build, run, clean
+src/main/java/nangorblast/
+  Main.java          entry point
+  model/             Position, Direction
+    player/          Player dan state-nya (F01)
+    bomb/            Bomb, jenis bomb, BombFactory (F02)
+    explosion/       Explosion (F03)
+    block/           Block dan turunannya (F04)
+    enemy/           Enemy dan Boss (F05)
+    powerup/         PowerUp dan PowerUpTile (F06)
+    map/             GameMap dan Tile Blue Resort (F07)
+  game/              Game, GameState, sesi, timer, thread loop (F00, F09)
+  game/score/        ScoreManager (F08)
+  level/             LevelFactory, MapLoader, validasi map (F00, B05)
+  controller/        input keyboard, command, input state (F09)
+  view/              tampilan terminal Lanterna (F09, B01)
+  mapmaker/          Map Maker (B03)
+config/              file map (blue_resort.txt)
+doc/                 dokumen (class diagram, pembagian tugas, buklet)
+Makefile             otomasi build, run, clean
 ```
+
+Kode dikelompokkan per domain (model, controller, view) mengikuti MVC, bukan per kode fitur.
+Class baru diletakkan di package yang sesuai dengan domainnya.
 
 ## Pembagian Tugas
 | Nama | NIM | Bagian |
