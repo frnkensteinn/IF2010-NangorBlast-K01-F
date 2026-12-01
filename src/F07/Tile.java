@@ -1,0 +1,34 @@
+// Tile merupakan abstract class induk untuk seluruh jenis tile pada GameMap.
+// Setiap tile memiliki posisi dan aturan interaksi yang dapat berbeda.
+
+public abstract class Tile {
+
+    protected final Position position; // Menyimpan koordinat tile pada map.
+    protected boolean walkable; // Menentukan apakah Player dapat melewati tile.
+    protected boolean blocksExplosion; // Menentukan apakah tile dapat menghentikan perambatan ledakan.
+
+    // Constructor untuk menginisialisasi posisi dan sifat dasar tile.
+    public Tile(Position position, boolean walkable, boolean blocksExplosion) {
+        this.position = position; // Menyimpan posisi tile.
+        this.walkable = walkable; // Menentukan apakah tile dapat dilewati.
+        this.blocksExplosion = blocksExplosion; // Menentukan apakah tile menghalangi ledakan.
+    }
+
+    // Menentukan efek yang terjadi ketika Player menginjak tile.
+    public abstract void onStep(Player player, Direction dir, GameMap map);
+
+    // Memperbarui kondisi tile berdasarkan waktu yang berlalu.
+    public abstract void update(double deltaTime);
+
+    // Mengembalikan karakter yang digunakan untuk menggambarkan tile pada tampilan map.
+    public abstract char getSymbol();
+
+    // Mengembalikan status apakah tile dapat dilewati Player.
+    public boolean isWalkable() { return walkable; }
+
+    // Mengembalikan status apakah tile menghalangi ledakan.
+    public boolean blocksExplosion() { return blocksExplosion; }
+
+    // Mengembalikan posisi tile.
+    public Position getPosition() { return position; }
+}
