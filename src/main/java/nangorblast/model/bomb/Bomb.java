@@ -1,49 +1,145 @@
-// Bomb merupakan abstract class yang menjadi induk dari semua jenis bom.
-// Subclass menentukan cara bom menghitung waktu dan menjalankan detonasi.
-
 package nangorblast.model.bomb;
 
+import nangorblast.model.Direction;
 import nangorblast.model.Position;
+import nangorblast.model.explosion.Explosion;
 import nangorblast.model.player.Player;
 
 public abstract class Bomb {
-
-    protected final Position position; // Menyimpan posisi bom saat dipasang pada map.
-    protected final int blastRange; // Menyimpan jangkauan ledakan bom dalam jumlah tile.
-    protected final Player owner; // Menyimpan Player yang memasang dan memiliki bom.
-    protected boolean detonated; // Menandai apakah bom sudah meledak.
-
-    // Constructor untuk menginisialisasi posisi, jangkauan ledakan, dan pemilik bom.
-    public Bomb(Position position, int blastRange, Player owner) {
-        if (position == null || owner == null)
-            throw new IllegalArgumentException("Position dan owner wajib ada"); // Menolak bom tanpa posisi atau pemilik.
-
-        this.position = position; // Menyimpan posisi bom.
-        this.blastRange = Math.max(1, blastRange); // Memastikan jangkauan ledakan minimal satu.
-        this.owner = owner; // Menyimpan Player pemilik bom.
+    protected Position position;
+    protected  Player owner;
+    protected double fuseTime;
+    protected int blastRange;
+    protected BombType type;
+    protected boolean active;
+    protected boolean moving;
+    protected Direction kickDirection;
+    
+    public Bomb(Position position, int blastRange, Player owner, double fuseTime, BombType type){
+        this.position = position;
+        this.blastRange = blastRange;
+        this.owner = owner;
+        this.fuseTime = fuseTime;
+        this.type = type;
+        this.active = true;
+    }
+    
+    public void tick(double dt){
+        if (!active) return;
+        fuseTime -= dt;
+        if(fuseTime <= 0){
+            trigger();
+        }
     }
 
-    // Memperbarui kondisi bom berdasarkan waktu yang berlalu.
-    // Implementasinya ditentukan oleh jenis bom pada subclass.
-    public abstract void update(double deltaTime);
+    public Explosion explode(){
+        return new Explosion(this);
+    }
 
-    // Menjalankan proses ledakan bom.
-    // Implementasinya ditentukan oleh jenis bom pada subclass.
-    public abstract void detonate();
+    public void trigger(){
+        if(!(active)) return;
+        active = false;
+        Explosion e = explode();
+    }
 
-    // Mengembalikan posisi bom pada map.
-    public Position getPosition() { return position; }
+    public boolean isActive(){
+        return active;
+    }
 
-    // Mengembalikan Player yang memasang bom.
-    public Player getOwner() { return owner; }
+    public int getDamage(){
+        return 1;
+    }
 
-    // Mengembalikan jangkauan ledakan bom.
-    public int getBlastRange() { return blastRange; }
+    public boolean canDestroyReinforced(){
+        return false;
+    }
 
-    // Mengembalikan status apakah bom sudah meledak.
-    public boolean isDetonated() { return detonated; }
+    public boolean onExplosion(Bomb source){
+        if(!(active)) return false;
+        trigger();
+        return true;
+    }
 
-    // Menentukan apakah bom dapat menghancurkan ReinforcedBlock.
-    // Secara default, bom tidak memiliki kemampuan tersebut.
-    public boolean canDestroyReinforced() { return false; }
+    // B02- cek tabrakan dilakukan Game, bomb menyimpan arah dan posisi
+
+    public static final double SLIDE_INTERVAL = 0.1; // detik per tile
+
+    protected double slideTimer;
+
+    public void kick(Direction dir){
+        if (!active || moving || dir == null) return;
+        kickDirection = dir;
+        moving = true;
+        slideTimer = SLIDE_INTERVAL;
+    }
+
+    // true kalau sudah waktunya maju satu tile
+    public boolean readyToSlide(double dt){
+        if (!active || !moving) return false;
+        slideTimer -= dt;
+        if (slideTimer > 0) return false;
+        slideTimer += SLIDE_INTERVAL;
+        return true;
+    }
+
+    public Position nextPosition(){
+        int dx = 0;
+        int dy = 0;
+        switch (kickDirection) {
+            case UP -> dy = -1;
+            case DOWN -> dy = 1;
+            case LEFT -> dx = -1;
+            case RIGHT -> dx = 1;
+        }
+        return new Position(position.getX() + dx, position.getY() + dy);
+    }
+
+    public void moveTo(Position next){
+        if (next != null) {
+            position = next;
+        }
+    }
+
+    public void stopMoving(){
+        moving = false;
+        kickDirection = null;
+    }
+
+    public boolean isMoving(){
+        return moving;
+    }
+
+    public Direction getKickDirection(){
+        return kickDirection;
+    }
+
+    // dipakai Game dan TerminalUI
+
+    public void update(double deltaTime){
+        tick(deltaTime);
+    }
+
+    public void detonate(){
+        trigger();
+    }
+
+    public boolean isDetonated(){
+        return !active;
+    }
+
+    public Position getPosition(){
+        return position;
+    }
+
+    public Player getOwner(){
+        return owner;
+    }
+
+    public int getBlastRange(){
+        return blastRange;
+    }
+
+    public BombType getType(){
+        return type;
+    }
 }
