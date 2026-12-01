@@ -3,6 +3,7 @@ package nangorblast.controller;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.util.function.Consumer;
+import nangorblast.game.Game;
 import nangorblast.view.GameWindow;
 
 public class GameController implements KeyListener {
@@ -24,8 +25,13 @@ public class GameController implements KeyListener {
         this.activeKey = code;
 
         if (code == KeyEvent.VK_P || code == KeyEvent.VK_ESCAPE) {
-            boolean currentPause = window.getGamePanel().isPaused();
-            window.getGamePanel().setPaused(!currentPause);
+            boolean nextPause = !window.getGamePanel().isPaused();
+            window.getGamePanel().setPaused(nextPause);
+            if (nextPause) {
+                Game.getInstance().pause();
+            } else {
+                Game.getInstance().resume();
+            }
             return;
         }
 

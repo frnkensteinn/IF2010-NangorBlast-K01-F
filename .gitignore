@@ -1,24 +1,4 @@
-<<<<<<< HEAD
-bin/
-*.class
-=======
-# Build output
-build/
-out/
-bin/
-*.class
-*.jar
-!gradle/wrapper/gradle-wrapper.jar
-
-# Gradle
 .gradle/
-
-# IDE
-.idea/
-*.iml
-.vscode/
-
-# OS
-.DS_Store
-Thumbs.db
->>>>>>> refactor/package-structure
+build/
+bin/
+*.class

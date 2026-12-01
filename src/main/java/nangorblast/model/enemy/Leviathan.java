@@ -79,23 +79,33 @@ public class Leviathan extends BossEnemy {
 
     public void bubbleAttack(Position targetPos, GameMap map) {
         this.currentAttackDuration = 0.75;
+        int maxW = (map != null) ? map.getWidth() : 14;
+        int maxH = (map != null) ? map.getHeight() : 10;
+
         addProjectilePath(targetPos, map);
         if (currentPhase == 2) {
-            int altX = Math.max(1, Math.min(12, targetPos.getX() + (random.nextBoolean() ? 2 : -2)));
-            int altY = Math.max(1, Math.min(8, targetPos.getY() + (random.nextBoolean() ? 1 : -1)));
+            int altX = Math.max(1, Math.min(maxW - 2, targetPos.getX() + (random.nextBoolean() ? 2 : -2)));
+            int altY = Math.max(1, Math.min(maxH - 2, targetPos.getY() + (random.nextBoolean() ? 1 : -1)));
             addProjectilePath(new Position(altX, altY), map);
         }
     }
 
     public void tsunami(Position targetPos, GameMap map) {
         this.currentAttackDuration = 1.5;
+        int maxW = (map != null) ? map.getWidth() : 14;
+        int maxH = (map != null) ? map.getHeight() : 10;
+
         boolean horizontal = random.nextBoolean();
         if (horizontal) {
             addRowTiles(targetPos.getY(), map);
-            if (currentPhase == 2 && targetPos.getY() + 1 < 9) addRowTiles(targetPos.getY() + 1, map);
+            if (currentPhase == 2 && targetPos.getY() + 1 < maxH - 1) {
+                addRowTiles(targetPos.getY() + 1, map);
+            }
         } else {
             addColTiles(targetPos.getX(), map);
-            if (currentPhase == 2 && targetPos.getX() + 1 < 13) addColTiles(targetPos.getX() + 1, map);
+            if (currentPhase == 2 && targetPos.getX() + 1 < maxW - 1) {
+                addColTiles(targetPos.getX() + 1, map);
+            }
         }
     }
 
@@ -110,18 +120,21 @@ public class Leviathan extends BossEnemy {
     }
 
     private void addProjectilePath(Position targetPos, GameMap map) {
+        int maxW = (map != null) ? map.getWidth() : 14;
+        int maxH = (map != null) ? map.getHeight() : 10;
         int x = position.getX();
         int y = position.getY();
+
         if (Math.abs(targetPos.getX() - x) >= Math.abs(targetPos.getY() - y)) {
             int step = (targetPos.getX() >= x) ? 1 : -1;
-            for (int cx = x + step; cx != targetPos.getX() + step && cx > 0 && cx < 13; cx += step) {
+            for (int cx = x + step; cx != targetPos.getX() + step && cx > 0 && cx < maxW - 1; cx += step) {
                 Position p = new Position(cx, y);
                 if (isBlocked(p, map)) break;
                 warningTiles.add(p);
             }
         } else {
             int step = (targetPos.getY() >= y) ? 1 : -1;
-            for (int cy = y + step; cy != targetPos.getY() + step && cy > 0 && cy < 9; cy += step) {
+            for (int cy = y + step; cy != targetPos.getY() + step && cy > 0 && cy < maxH - 1; cy += step) {
                 Position p = new Position(x, cy);
                 if (isBlocked(p, map)) break;
                 warningTiles.add(p);
@@ -130,14 +143,16 @@ public class Leviathan extends BossEnemy {
     }
 
     private void addRowTiles(int row, GameMap map) {
-        for (int col = 1; col <= 12; col++) {
+        int maxW = (map != null) ? map.getWidth() : 14;
+        for (int col = 1; col < maxW - 1; col++) {
             Position p = new Position(col, row);
             if (!isBlocked(p, map)) warningTiles.add(p);
         }
     }
 
     private void addColTiles(int col, GameMap map) {
-        for (int row = 1; row <= 8; row++) {
+        int maxH = (map != null) ? map.getHeight() : 10;
+        for (int row = 1; row < maxH - 1; row++) {
             Position p = new Position(col, row);
             if (!isBlocked(p, map)) warningTiles.add(p);
         }

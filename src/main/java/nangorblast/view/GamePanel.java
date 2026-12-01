@@ -13,6 +13,7 @@ import java.util.List;
 import javax.swing.JPanel;
 import nangorblast.model.Position;
 import nangorblast.model.bomb.Bomb;
+import nangorblast.model.bomb.BombType;
 import nangorblast.model.enemy.BossEnemy;
 import nangorblast.model.enemy.Enemy;
 
@@ -45,14 +46,14 @@ public class GamePanel extends JPanel {
     private void initDefaultBlueResortMap() {
         String[] rows = {
             "##############",
-            "#P..D...W...E#",
-            "#.#.#.D.#.#..#",
-            "#...W...D..R.#",
-            "#.D.#.S.#.#..#",
-            "#..R..W...G.X#",
-            "#.#.#.D.#.#..#",
-            "#...D...E..W.#",
-            "#E....D......#",
+            "#P...W...D..X#",
+            "#.###W###.##.#",
+            "#..SWG...D...#",
+            "####WWW###.##.",
+            "#.E.W...#....#",
+            "#D..G...W..B.#",
+            "#...S.E.W....#",
+            "#E......D...E#",
             "##############"
         };
         mapGrid = new char[10][14];
@@ -116,8 +117,8 @@ public class GamePanel extends JPanel {
     }
 
     private void drawMap(Graphics2D g) {
-        for (int row = 0; row < 10; row++) {
-            for (int col = 0; col < 14; col++) {
+        for (int row = 0; row < mapGrid.length; row++) {
+            for (int col = 0; col < mapGrid[row].length; col++) {
                 char tile = mapGrid[row][col];
                 int px = col * tileSize;
                 int py = row * tileSize;
@@ -195,14 +196,14 @@ public class GamePanel extends JPanel {
             if (bomb == null || bomb.getPosition() == null) continue;
             int bx = bomb.getPosition().getX() * tileSize;
             int by = bomb.getPosition().getY() * tileSize;
-            String typeName = bomb.getClass().getSimpleName().toUpperCase();
+            BombType bombType = bomb.getType();
 
-            if (typeName.contains("PUMPED")) {
+            if (bombType == BombType.PUMPED) {
                 g.setColor(new Color(126, 34, 206));
                 g.fillOval(bx + 7, by + 9, tileSize - 14, tileSize - 14);
                 g.setColor(new Color(216, 180, 254));
                 g.drawOval(bx + 7, by + 9, tileSize - 14, tileSize - 14);
-            } else if (typeName.contains("REMOTE")) {
+            } else if (bombType == BombType.REMOTE) {
                 g.setColor(new Color(185, 28, 28));
                 g.fillOval(bx + 10, by + 12, tileSize - 20, tileSize - 20);
                 g.setColor(new Color(250, 204, 21));

@@ -18,7 +18,19 @@ public class NormalEnemy extends Enemy {
     private double moveTimer = 0.0;
 
     public NormalEnemy(Position position) {
-        this(position, EnemyBehavior.CHASE, new ArrayList<>());
+        super(position, 1);
+        this.behavior = EnemyBehavior.PATROL;
+        this.patrolPath = new ArrayList<>();
+        if (position != null) {
+            int x = position.getX();
+            int y = position.getY();
+            this.patrolPath.add(new Position(x, y));
+            this.patrolPath.add(new Position(x + 2, y));
+            this.patrolPath.add(new Position(x + 2, y + 2));
+            this.patrolPath.add(new Position(x, y + 2));
+        }
+        this.currentPathIndex = 0;
+        this.scoreValue = 100;
     }
 
     public NormalEnemy(Position position, EnemyBehavior behavior, List<Position> patrolPath) {
