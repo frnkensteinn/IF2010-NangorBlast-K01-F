@@ -15,6 +15,7 @@ import nangorblast.game.MultiplayerSession;
 import nangorblast.model.Position;
 import nangorblast.model.bomb.Bomb;
 import nangorblast.model.enemy.Enemy;
+import nangorblast.model.explosion.Explosion;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.player.Player;
 
@@ -68,6 +69,13 @@ public class TerminalUI {
                 for (Bomb bomb : Game.getInstance().getBombs()) {
                     if (bomb.getPosition().equals(pos)) {
                         symbol = 'o';
+                    }
+                }
+
+                // F03: area ledakan
+                for (Explosion explosion : Game.getInstance().getExplosions()) {
+                    if (explosion.covers(pos)) {
+                        symbol = '*';
                     }
                 }
 

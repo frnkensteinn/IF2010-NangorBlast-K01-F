@@ -260,6 +260,11 @@ public class Game {
         for (Bomb bomb : bombs.snapshot())
             bomb.update(deltaTime);
 
+        // F03: ledakan dari bomb yang meledak di tick ini ikut diproses
+        for (Explosion explosion : explosions.snapshot())
+            explosion.update(deltaTime, map, livingPlayers(), enemies.snapshot(), bombs.snapshot());
+        explosions.removeMatching(e -> !e.isActive());
+
         map.update(deltaTime);
         finishCycle();
     }

@@ -1,11 +1,13 @@
 package nangorblast.model.bomb;
 
+import nangorblast.game.Game;
 import nangorblast.model.Direction;
 import nangorblast.model.Position;
 import nangorblast.model.explosion.Explosion;
+import nangorblast.model.explosion.ExplosionTarget;
 import nangorblast.model.player.Player;
 
-public abstract class Bomb {
+public abstract class Bomb implements ExplosionTarget {
     protected Position position;
     protected  Player owner;
     protected double fuseTime;
@@ -39,7 +41,7 @@ public abstract class Bomb {
     public void trigger(){
         if(!(active)) return;
         active = false;
-        Explosion e = explode();
+        Game.getInstance().addExplosion(explode());
     }
 
     public boolean isActive(){
@@ -54,6 +56,7 @@ public abstract class Bomb {
         return false;
     }
 
+    @Override
     public boolean onExplosion(Bomb source){
         if(!(active)) return false;
         trigger();
@@ -127,6 +130,7 @@ public abstract class Bomb {
         return !active;
     }
 
+    @Override
     public Position getPosition(){
         return position;
     }
