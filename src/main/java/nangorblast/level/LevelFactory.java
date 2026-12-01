@@ -17,7 +17,7 @@ import nangorblast.model.powerup.PowerUpType;
 public abstract class LevelFactory {
 
     private static final double POWER_UP_CHANCE = 0.30; // Peluang Destructible Block berisi Power-Up.
-    private static final String POWER_UPS = "+fsrh"; // Simbol Power-Up yang sudah tersedia.
+    private static final String POWER_UPS = "+fsrhk"; // Simbol Power-Up yang sudah tersedia.
 
     private final java.util.Random random; // Sumber angka acak.
 

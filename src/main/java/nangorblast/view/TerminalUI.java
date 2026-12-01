@@ -131,6 +131,7 @@ public class TerminalUI {
                     + "/" + player.getBombCapacity()
                     + " | Range: " + player.getBlastRange()
                     + (player.isInvulnerable() ? " | INVULNERABLE" : "")
+                    + (player.isShielded() ? " | SHIELD" : "")
             );
         }
 

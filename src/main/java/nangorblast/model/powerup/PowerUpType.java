@@ -5,7 +5,8 @@ public enum PowerUpType {
     FIRE_UP('f'),
     SPEED_UP('s'),
     REMOTE_DETONATOR('r'),
-    HEART('h');
+    HEART('h'),
+    SHIELD('k'); // BXX
 
     private final char symbol;
 

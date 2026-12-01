@@ -24,6 +24,7 @@ public class PowerUp {
             case SPEED_UP -> new SpeedUpEffect();
             case REMOTE_DETONATOR -> new RemoteDetonatorEffect();
             case HEART -> new HeartEffect();
+            case SHIELD -> new ShieldEffect();
         };
     }
 
