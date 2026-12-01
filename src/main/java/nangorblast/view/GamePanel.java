@@ -11,11 +11,16 @@ import java.awt.RenderingHints;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JPanel;
+import javax.swing.Timer;
+import nangorblast.game.Game;
 import nangorblast.model.Position;
 import nangorblast.model.bomb.Bomb;
 import nangorblast.model.bomb.BombType;
 import nangorblast.model.enemy.BossEnemy;
 import nangorblast.model.enemy.Enemy;
+import nangorblast.model.explosion.Explosion;
+import nangorblast.model.map.GameMap;
+import nangorblast.model.player.Player;
 
 public class GamePanel extends JPanel {
     private GameWindow window;
@@ -25,6 +30,8 @@ public class GamePanel extends JPanel {
     private char[][] mapGrid;
     private int playerX = 1;
     private int playerY = 1;
+    private int player2X = -1;
+    private int player2Y = -1;
     private int lives = 3;
     private int score = 0;
     private int remainingTime = 300;
@@ -34,6 +41,7 @@ public class GamePanel extends JPanel {
     private List<Enemy> enemies = new ArrayList<>();
     private List<Bomb> activeBombs = new ArrayList<>();
     private List<Position> activeExplosions = new ArrayList<>();
+    private Timer refreshTimer;
 
     public GamePanel(GameWindow window) {
         this.window = window;
@@ -41,15 +49,91 @@ public class GamePanel extends JPanel {
         setBackground(new Color(15, 23, 42));
         setFocusable(true);
         initDefaultBlueResortMap();
+        startRenderLoop();
+    }
+
+    private void startRenderLoop() {
+        refreshTimer = new Timer(50, e -> {
+            syncFromGame();
+            repaint();
+        });
+        refreshTimer.start();
+    }
+
+    public void syncFromGame() {
+        try {
+            Game game = Game.getInstance();
+            if (game == null) return;
+
+            GameMap map = game.getMap();
+            if (map != null) {
+                int h = map.getHeight();
+                int w = map.getWidth();
+                if (mapGrid == null || mapGrid.length != h || mapGrid[0].length != w) {
+                    mapGrid = new char[h][w];
+                }
+                for (int r = 0; r < h; r++) {
+                    for (int c = 0; c < w; c++) {
+                        char sym = map.getSymbolAt(new Position(c, r));
+                        mapGrid[r][c] = (sym == 'P' || sym == 'E' || sym == 'B') ? '.' : sym;
+                    }
+                }
+            }
+
+            List<Player> players = game.getPlayers();
+            if (players != null && !players.isEmpty()) {
+                Player p1 = players.get(0);
+                if (p1 != null && p1.getPosition() != null) {
+                    this.playerX = p1.getPosition().getX();
+                    this.playerY = p1.getPosition().getY();
+                    this.lives = p1.getLives();
+                    if (p1.getSelectedBombType() != null) {
+                        this.selectedBombType = p1.getSelectedBombType().name();
+                    }
+                }
+                if (players.size() > 1 && players.get(1) != null && players.get(1).getPosition() != null) {
+                    this.player2X = players.get(1).getPosition().getX();
+                    this.player2Y = players.get(1).getPosition().getY();
+                } else {
+                    this.player2X = -1;
+                    this.player2Y = -1;
+                }
+            }
+
+            this.score = game.getScore();
+            this.remainingTime = game.getTimer();
+            this.enemies = game.getEnemies();
+            this.activeBombs = game.getBombs();
+
+            List<Explosion> exps = game.getExplosions();
+            List<Position> expPositions = new ArrayList<>();
+            if (exps != null) {
+                for (Explosion exp : exps) {
+                    if (exp != null && exp.isActive() && exp.getPosition() != null) {
+                        Position center = exp.getPosition();
+                        expPositions.add(center);
+                        int range = exp.getBlastRange();
+                        for (int i = 1; i <= range; i++) {
+                            expPositions.add(new Position(center.getX() + i, center.getY()));
+                            expPositions.add(new Position(center.getX() - i, center.getY()));
+                            expPositions.add(new Position(center.getX(), center.getY() + i));
+                            expPositions.add(new Position(center.getX(), center.getY() - i));
+                        }
+                    }
+                }
+            }
+            this.activeExplosions = expPositions;
+        } catch (Exception ignored) {
+        }
     }
 
     private void initDefaultBlueResortMap() {
         String[] rows = {
             "##############",
             "#P...W...D..X#",
-            "#.###W###.##.#",
+            "#.##W##.##.E.#",
             "#..SWG...D...#",
-            "####WWW###.##.",
+            "###WWW##.##..#",
             "#.E.W...#....#",
             "#D..G...W..B.#",
             "#...S.E.W....#",
@@ -279,6 +363,15 @@ public class GamePanel extends JPanel {
         g.fillOval(px + 8, py + 8, tileSize - 16, tileSize - 16);
         g.setColor(new Color(191, 219, 254));
         g.fillRoundRect(px + 14, py + 15, tileSize - 28, 10, 6, 6);
+
+        if (player2X >= 0 && player2Y >= 0) {
+            int p2x = player2X * tileSize;
+            int p2y = player2Y * tileSize;
+            g.setColor(new Color(16, 185, 129));
+            g.fillOval(p2x + 8, p2y + 8, tileSize - 16, tileSize - 16);
+            g.setColor(new Color(209, 250, 229));
+            g.fillRoundRect(p2x + 14, p2y + 15, tileSize - 28, 10, 6, 6);
+        }
     }
 
     private void drawBossBar(Graphics2D g) {
@@ -318,7 +411,7 @@ public class GamePanel extends JPanel {
         g.drawString("GAME PAUSED", 246, 245);
         g.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         g.setColor(new Color(148, 163, 184));
-        g.drawString("Tekan P atau ESC untuk melanjutkan", 248, 272);
+        g.drawString("Tekan P untuk melanjutkan", 272, 272);
     }
 
     public void setPaused(boolean paused) {

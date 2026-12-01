@@ -1,12 +1,18 @@
 package nangorblast.model.enemy;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 import nangorblast.model.Position;
 import nangorblast.model.map.GameMap;
+import nangorblast.model.player.Player;
 
 public class Leviathan extends BossEnemy {
     private boolean phaseTwoUnlocked = false;
     private final Random random = new Random();
+    private final List<Position> bubbleProjectiles = new ArrayList<>();
+    private final List<Position> bubbleTargets = new ArrayList<>();
+    private double bubbleStepTimer = 0.0;
 
     private static final String[] SKILLS = {
         "TAIL_SPLASH", "ANGLER_SMASH", "BUBBLE_ATTACK", "TSUNAMI"
@@ -24,6 +30,10 @@ public class Leviathan extends BossEnemy {
 
     @Override
     protected void chooseNextAttack(Position targetPos, GameMap map) {
+        bubbleProjectiles.clear();
+        bubbleTargets.clear();
+        bubbleStepTimer = 0.0;
+
         String chosen;
         do {
             chosen = SKILLS[random.nextInt(SKILLS.length)];
@@ -46,6 +56,18 @@ public class Leviathan extends BossEnemy {
             case "TSUNAMI":
                 tsunami(targetPos, map);
                 break;
+        }
+    }
+
+    @Override
+    public void update(double deltaTime, GameMap map, List<Player> players) {
+        super.update(deltaTime, map, players);
+        if (!defeated && state == BossState.ATTACKING && "BUBBLE_ATTACK".equals(attackPattern)) {
+            bubbleStepTimer += deltaTime;
+            if (bubbleStepTimer >= 0.15) {
+                bubbleStepTimer = 0.0;
+                advanceBubbles(map);
+            }
         }
     }
 
@@ -78,16 +100,70 @@ public class Leviathan extends BossEnemy {
     }
 
     public void bubbleAttack(Position targetPos, GameMap map) {
-        this.currentAttackDuration = 0.75;
         int maxW = (map != null) ? map.getWidth() : 14;
         int maxH = (map != null) ? map.getHeight() : 10;
 
-        addProjectilePath(targetPos, map);
+        spawnSingleBubble(targetPos, map);
         if (currentPhase == 2) {
             int altX = Math.max(1, Math.min(maxW - 2, targetPos.getX() + (random.nextBoolean() ? 2 : -2)));
             int altY = Math.max(1, Math.min(maxH - 2, targetPos.getY() + (random.nextBoolean() ? 1 : -1)));
-            addProjectilePath(new Position(altX, altY), map);
+            spawnSingleBubble(new Position(altX, altY), map);
         }
+
+        int dist = Math.abs(targetPos.getX() - position.getX()) + Math.abs(targetPos.getY() - position.getY());
+        this.currentAttackDuration = Math.max(0.75, dist * 0.16);
+    }
+
+    private void spawnSingleBubble(Position targetPos, GameMap map) {
+        Position firstStep = getNextBubbleStep(position, targetPos, map);
+        if (firstStep != null) {
+            warningTiles.add(firstStep);
+            bubbleProjectiles.add(firstStep);
+            bubbleTargets.add(targetPos);
+        }
+    }
+
+    private void advanceBubbles(GameMap map) {
+        List<Position> nextActive = new ArrayList<>();
+        for (int i = 0; i < bubbleProjectiles.size(); i++) {
+            Position curr = bubbleProjectiles.get(i);
+            Position target = bubbleTargets.get(i);
+            if (curr == null || curr.equals(target)) {
+                bubbleProjectiles.set(i, null);
+                continue;
+            }
+            Position next = getNextBubbleStep(curr, target, map);
+            if (next != null) {
+                bubbleProjectiles.set(i, next);
+                nextActive.add(next);
+            } else {
+                bubbleProjectiles.set(i, null);
+            }
+        }
+        activeAttackTiles.clear();
+        activeAttackTiles.addAll(nextActive);
+    }
+
+    private Position getNextBubbleStep(Position from, Position target, GameMap map) {
+        int dx = Integer.compare(target.getX(), from.getX());
+        int dy = Integer.compare(target.getY(), from.getY());
+
+        if (Math.abs(target.getX() - from.getX()) >= Math.abs(target.getY() - from.getY()) && dx != 0) {
+            Position horiz = new Position(from.getX() + dx, from.getY());
+            if (!isBlocked(horiz, map)) return horiz;
+            if (dy != 0) {
+                Position vert = new Position(from.getX(), from.getY() + dy);
+                if (!isBlocked(vert, map)) return vert;
+            }
+        } else if (dy != 0) {
+            Position vert = new Position(from.getX(), from.getY() + dy);
+            if (!isBlocked(vert, map)) return vert;
+            if (dx != 0) {
+                Position horiz = new Position(from.getX() + dx, from.getY());
+                if (!isBlocked(horiz, map)) return horiz;
+            }
+        }
+        return null;
     }
 
     public void tsunami(Position targetPos, GameMap map) {
@@ -116,29 +192,6 @@ public class Leviathan extends BossEnemy {
             this.direction = (diffX >= 0) ? "RIGHT" : "LEFT";
         } else {
             this.direction = (diffY >= 0) ? "DOWN" : "UP";
-        }
-    }
-
-    private void addProjectilePath(Position targetPos, GameMap map) {
-        int maxW = (map != null) ? map.getWidth() : 14;
-        int maxH = (map != null) ? map.getHeight() : 10;
-        int x = position.getX();
-        int y = position.getY();
-
-        if (Math.abs(targetPos.getX() - x) >= Math.abs(targetPos.getY() - y)) {
-            int step = (targetPos.getX() >= x) ? 1 : -1;
-            for (int cx = x + step; cx != targetPos.getX() + step && cx > 0 && cx < maxW - 1; cx += step) {
-                Position p = new Position(cx, y);
-                if (isBlocked(p, map)) break;
-                warningTiles.add(p);
-            }
-        } else {
-            int step = (targetPos.getY() >= y) ? 1 : -1;
-            for (int cy = y + step; cy != targetPos.getY() + step && cy > 0 && cy < maxH - 1; cy += step) {
-                Position p = new Position(x, cy);
-                if (isBlocked(p, map)) break;
-                warningTiles.add(p);
-            }
         }
     }
 

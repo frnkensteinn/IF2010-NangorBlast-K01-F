@@ -1,7 +1,12 @@
 package nangorblast.model.enemy;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Queue;
+import nangorblast.game.Game;
 import nangorblast.model.Position;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.player.Player;
@@ -14,23 +19,15 @@ public class NormalEnemy extends Enemy {
     private EnemyBehavior behavior;
     private List<Position> patrolPath;
     private int currentPathIndex;
-    private int detectionRange = 3;
+    private int detectionRange = 5;
     private double moveTimer = 0.0;
 
     public NormalEnemy(Position position) {
         super(position, 1);
-        this.behavior = EnemyBehavior.PATROL;
         this.patrolPath = new ArrayList<>();
-        if (position != null) {
-            int x = position.getX();
-            int y = position.getY();
-            this.patrolPath.add(new Position(x, y));
-            this.patrolPath.add(new Position(x + 2, y));
-            this.patrolPath.add(new Position(x + 2, y + 2));
-            this.patrolPath.add(new Position(x, y + 2));
-        }
         this.currentPathIndex = 0;
         this.scoreValue = 100;
+        configureBlueResortPreset(position);
     }
 
     public NormalEnemy(Position position, EnemyBehavior behavior, List<Position> patrolPath) {
@@ -39,6 +36,39 @@ public class NormalEnemy extends Enemy {
         this.patrolPath = patrolPath != null ? patrolPath : new ArrayList<>();
         this.currentPathIndex = 0;
         this.scoreValue = 100;
+    }
+
+    private void configureBlueResortPreset(Position pos) {
+        if (pos == null) {
+            this.behavior = EnemyBehavior.PATROL;
+            return;
+        }
+        int x = pos.getX();
+        int y = pos.getY();
+
+        if (x == 11 && y == 2) {
+            this.behavior = EnemyBehavior.PATROL;
+            patrolPath.add(new Position(11, 2));
+            patrolPath.add(new Position(11, 4));
+            patrolPath.add(new Position(12, 4));
+            patrolPath.add(new Position(12, 2));
+        } else if (x == 2 && y == 5) {
+            this.behavior = EnemyBehavior.PATROL;
+            patrolPath.add(new Position(2, 5));
+            patrolPath.add(new Position(3, 5));
+            patrolPath.add(new Position(3, 7));
+            patrolPath.add(new Position(1, 7));
+            patrolPath.add(new Position(1, 5));
+        } else if (x == 1 && y == 8) {
+            this.behavior = EnemyBehavior.PATROL;
+            patrolPath.add(new Position(1, 8));
+            patrolPath.add(new Position(5, 8));
+        } else if ((x == 6 && y == 7) || (x == 12 && y == 8)) {
+            this.behavior = EnemyBehavior.CHASE;
+        } else {
+            this.behavior = EnemyBehavior.PATROL;
+            patrolPath.add(pos);
+        }
     }
 
     @Override
@@ -89,25 +119,47 @@ public class NormalEnemy extends Enemy {
     }
 
     private void moveTowards(Position target, GameMap map) {
-        int cx = position.getX();
-        int cy = position.getY();
-        int tx = target.getX();
-        int ty = target.getY();
+        if (target == null || position.equals(target)) return;
 
-        Position next = position;
-        if (tx > cx && canMoveTo(new Position(cx + 1, cy), map)) {
-            next = new Position(cx + 1, cy);
-        } else if (tx < cx && canMoveTo(new Position(cx - 1, cy), map)) {
-            next = new Position(cx - 1, cy);
-        } else if (ty > cy && canMoveTo(new Position(cx, cy + 1), map)) {
-            next = new Position(cx, cy + 1);
-        } else if (ty < cy && canMoveTo(new Position(cx, cy - 1), map)) {
-            next = new Position(cx, cy - 1);
+        Queue<Position> queue = new ArrayDeque<>();
+        Map<Position, Position> parent = new HashMap<>();
+        queue.add(position);
+        parent.put(position, null);
+
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        Position found = null;
+
+        while (!queue.isEmpty()) {
+            Position curr = queue.poll();
+            if (curr.equals(target)) {
+                found = curr;
+                break;
+            }
+            for (int[] d : dirs) {
+                Position next = new Position(curr.getX() + d[0], curr.getY() + d[1]);
+                if (!parent.containsKey(next) && (next.equals(target) || canMoveTo(next, map))) {
+                    parent.put(next, curr);
+                    queue.add(next);
+                }
+            }
         }
-        this.position = next;
+
+        if (found != null) {
+            Position step = found;
+            while (parent.get(step) != null && !parent.get(step).equals(position)) {
+                step = parent.get(step);
+            }
+            if (canMoveTo(step, map)) {
+                this.position = step;
+            }
+        }
     }
 
     private boolean canMoveTo(Position pos, GameMap map) {
+        try {
+            if (Game.getInstance().hasBombAt(pos)) return false;
+        } catch (Exception ignored) {
+        }
         if (map == null) return true;
         if (!map.isInsideMap(pos)) return false;
         char sym = map.getSymbolAt(pos);

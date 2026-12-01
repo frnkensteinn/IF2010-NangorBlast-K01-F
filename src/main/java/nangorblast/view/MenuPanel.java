@@ -150,12 +150,18 @@ public class MenuPanel extends JPanel {
 
     private void showHowToPlayDialog() {
         String instructions =
-            "Kontrol Permainan:\n" +
-            "- W / A / S / D atau Panah : Bergerak\n" +
+            "Kontrol Player 1:\n" +
+            "- W / A / S / D : Bergerak\n" +
             "- SPACE / B : Pasang Bomb\n" +
-            "- 1 / 2 / 3 : Pilih Tipe Bomb (Normal / Pumped / Remote)\n" +
-            "- Q : Ledakkan Remote Bomb\n" +
-            "- P / ESC : Pause Game\n\n" +
+            "- 1 / 2 / 3 : Pilih Bomb (Normal / Pumped / Remote)\n" +
+            "- E : Ledakkan Remote Bomb\n\n" +
+            "Kontrol Player 2 (Co-Op):\n" +
+            "- Tombol Panah : Bergerak\n" +
+            "- M : Pasang Bomb  |  N : Ledakkan Remote Bomb\n" +
+            "- 8 / 9 / 0 : Pilih Bomb (Normal / Pumped / Remote)\n\n" +
+            "Sistem:\n" +
+            "- P : Pause / Resume Game\n" +
+            "- ESC : Kembali ke Menu Utama\n\n" +
             "Tujuan:\n" +
             "Kalahkan semua musuh dan Boss Leviathan, lalu capai pintu keluar (X) sebelum waktu habis!";
         JOptionPane.showMessageDialog(this, instructions, "How to Play", JOptionPane.INFORMATION_MESSAGE);
