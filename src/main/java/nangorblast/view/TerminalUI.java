@@ -68,7 +68,7 @@ public class TerminalUI {
                 // Menggambar bom.
                 for (Bomb bomb : Game.getInstance().getBombs()) {
                     if (bomb.getPosition().equals(pos)) {
-                        symbol = 'o';
+                        symbol = bomb.getSymbol(); // o normal, O pumped, Q remote
                     }
                 }
 
@@ -235,6 +235,14 @@ public class TerminalUI {
 
             case 'o':
                 color = TextColor.ANSI.RED;
+                break;
+
+            case 'O':
+                color = TextColor.ANSI.RED_BRIGHT;
+                break;
+
+            case 'Q':
+                color = TextColor.ANSI.YELLOW_BRIGHT;
                 break;
 
             default:

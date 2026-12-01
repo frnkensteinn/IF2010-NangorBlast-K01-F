@@ -1,51 +1,52 @@
-// PowerUp merepresentasikan item yang dapat memberikan peningkatan kemampuan kepada Player.
-
 package nangorblast.model.powerup;
 
+import nangorblast.model.Position;
 import nangorblast.model.player.Player;
 
 public class PowerUp {
+    private final Position position;
+    private final PowerUpType type;
+    private final PowerUpEffect effect;
+    private boolean active;
 
-    // Type menentukan jenis peningkatan yang diberikan oleh PowerUp.
-    public enum Type {
-        EXTRA_LIFE,  // Menambah jumlah nyawa Player.
-        EXTRA_BOMB,  // Menambah kapasitas maksimum bom yang dapat dipasang bersamaan.
-        BLAST_RANGE, // Menambah jangkauan ledakan bom Player.
-        REMOTE       // Membuka kemampuan menggunakan RemoteBomb.
+    public PowerUp(Position position, PowerUpType type){
+        if (type == null) throw new IllegalArgumentException("Jenis Power-Up wajib ada");
+        this.position = position;
+        this.type = type;
+        this.effect = createEffect(type);
+        this.active = true;
     }
 
-    private final Type type; // Menyimpan jenis peningkatan yang dimiliki PowerUp.
-
-    // Constructor default yang membuat PowerUp dengan tipe EXTRA_BOMB.
-    public PowerUp() {
-        this(Type.EXTRA_BOMB); // Memanggil constructor lain dengan tipe default.
+    private static PowerUpEffect createEffect(PowerUpType type){
+        return switch (type) {
+            case BOMB_UP -> new BombUpEffect();
+            case FIRE_UP -> new FireUpEffect();
+            case SPEED_UP -> new SpeedUpEffect();
+            case REMOTE_DETONATOR -> new RemoteDetonatorEffect();
+            case HEART -> new HeartEffect();
+        };
     }
 
-    // Constructor untuk membuat PowerUp dengan jenis peningkatan tertentu.
-    public PowerUp(Type type) {
-        this.type = type == null ? Type.EXTRA_BOMB : type; // Menggunakan EXTRA_BOMB jika tipe yang diberikan null.
+    // power-up cuma bisa dipakai sekali
+    public void applyTo(Player player){
+        if (!active || player == null) return;
+        effect.apply(player);
+        active = false;
     }
 
-    // Menerapkan efek PowerUp kepada Player yang mengambilnya.
-    public void applyTo(Player player) {
-        if (player == null) return; // Menghentikan proses jika tidak ada Player.
+    public boolean isActive(){
+        return active;
+    }
 
-        switch (type) {
-            case EXTRA_LIFE:
-                player.increaseLife(); // Menambah nyawa Player.
-                break;
+    public Position getPosition(){
+        return position;
+    }
 
-            case EXTRA_BOMB:
-                player.increaseBombCapacity(); // Menambah kapasitas bom Player.
-                break;
+    public PowerUpType getType(){
+        return type;
+    }
 
-            case BLAST_RANGE:
-                player.increaseBlastRange(); // Menambah jangkauan ledakan bom Player.
-                break;
-
-            case REMOTE:
-                player.unlockRemote(); // Membuka kemampuan menggunakan RemoteBomb.
-                break;
-        }
+    public char getSymbol(){
+        return type.getSymbol();
     }
 }

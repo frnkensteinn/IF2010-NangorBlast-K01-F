@@ -146,4 +146,7 @@ public abstract class Bomb implements ExplosionTarget {
     public BombType getType(){
         return type;
     }
+
+    // simbol di tampilan terminal, beda untuk tiap jenis bomb
+    public abstract char getSymbol();
 }

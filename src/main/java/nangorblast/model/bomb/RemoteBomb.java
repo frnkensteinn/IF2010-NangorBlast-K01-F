@@ -12,4 +12,9 @@ public class RemoteBomb extends Bomb {
     public void tick(double dt){
         
     }
+
+    @Override
+    public char getSymbol(){
+        return 'Q';
+    }
 }

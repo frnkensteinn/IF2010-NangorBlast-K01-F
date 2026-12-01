@@ -12,11 +12,12 @@ import nangorblast.model.enemy.BossEnemy;
 import nangorblast.model.enemy.Enemy;
 import nangorblast.model.powerup.PowerUp;
 import nangorblast.model.powerup.PowerUpTile;
+import nangorblast.model.powerup.PowerUpType;
 
 public abstract class LevelFactory {
 
     private static final double POWER_UP_CHANCE = 0.30; // Peluang Destructible Block berisi Power-Up.
-    private static final String POWER_UPS = "+frh"; // Simbol Power-Up yang sudah tersedia.
+    private static final String POWER_UPS = "+fsrh"; // Simbol Power-Up yang sudah tersedia.
 
     private final java.util.Random random; // Sumber angka acak.
 
@@ -82,22 +83,8 @@ public abstract class LevelFactory {
 
     // Membuat tile Power-Up berdasarkan simbol di spesifikasi.
     public PowerUpTile createPowerUp(char symbol, Position pos) {
-        switch (symbol) {
-            case '+':
-                return new PowerUpTile(pos, new PowerUp(PowerUp.Type.EXTRA_BOMB), symbol); // Bomb Up.
-
-            case 'f':
-                return new PowerUpTile(pos, new PowerUp(PowerUp.Type.BLAST_RANGE), symbol); // Fire Up.
-
-            case 'r':
-                return new PowerUpTile(pos, new PowerUp(PowerUp.Type.REMOTE), symbol); // Remote Detonator.
-
-            case 'h':
-                return new PowerUpTile(pos, new PowerUp(PowerUp.Type.EXTRA_LIFE), symbol); // Heart.
-
-            default:
-                throw new IllegalArgumentException("Bukan simbol Power-Up: " + symbol);
-        }
+        PowerUpType type = PowerUpType.fromSymbol(symbol); // F06: simbol tidak dikenal -> IllegalArgumentException
+        return new PowerUpTile(pos, new PowerUp(pos, type), symbol);
     }
 
     // Mengambil angka acak dari 0 sampai bound - 1.
