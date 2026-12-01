@@ -16,7 +16,7 @@ final class PlayerMovement {
 
     // Memindahkan Player satu tile sesuai arah yang diberikan jika tujuan dapat dilewati.
     static void move(Player player, Direction dir, GameMap map) {
-        if (player == null || dir == null || map == null) return; // Menghentikan proses jika parameter tidak lengkap.
+        if (player == null || dir == null || map == null || !player.canMoveNow()) return; // Menghentikan proses jika parameter tidak lengkap atau interval gerak belum terpenuhi.
 
         player.setDirection(dir); // Memperbarui arah hadap Player sesuai arah pergerakan.
 
@@ -34,11 +34,25 @@ final class PlayerMovement {
 
         Position next = new Position(x, y); // Membuat posisi tujuan berdasarkan koordinat baru.
 
-        // Memastikan tujuan dapat dilewati dan tidak ditempati bom atau Enemy.
-        if (!map.isWalkable(next) || Game.getInstance().hasBombAt(next) || Game.getInstance().isEnemyAt(next)) return;
+        // Jika tujuan berisi Bomb, coba tendang sesuai arah gerak (B02).
+        if (Game.getInstance().hasBombAt(next)) {
+            for (nangorblast.model.bomb.Bomb bomb : Game.getInstance().getBombs()) {
+                if (bomb.getPosition().equals(next)) {
+                    bomb.kick(dir);
+                    break;
+                }
+            }
+            return;
+        }
 
-        player.setSpeed(1.0); // Mengatur kecepatan Player menjadi 1.0.
+        // Memastikan tujuan dapat dilewati dan tidak ditempati Enemy.
+        if (!map.isWalkable(next) || Game.getInstance().isEnemyAt(next)) return;
+
+        Tile previousTile = map.getTile(current); // Mengambil tile yang akan ditinggalkan Player.
+        if (previousTile != null) previousTile.onExit(player); // Menghapus efek tile sebelumnya, misalnya pengali kecepatan air.
+
         player.setPosition(next); // Memindahkan Player ke posisi tujuan.
+        player.markMoved(); // Mencatat waktu gerak agar kecepatan memengaruhi interval langkah berikutnya.
 
         Tile tile = map.getTile(next); // Mengambil tile yang ditempati setelah Player bergerak.
         if (tile != null) tile.onStep(player, dir, map); // Menjalankan efek tile jika tile tujuan memiliki perilaku saat diinjak.

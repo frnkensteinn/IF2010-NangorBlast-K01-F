@@ -34,8 +34,12 @@ public class MenuState implements InputState {
                 game.exit();
                 return true;
 
+            case "5":
+                game.setInputState(new MapMakerState());
+                return true;
+
             default:
-                message = "Pilihan " + cmd + " tidak tersedia, pilih 1 sampai 4.";
+                message = "Pilihan " + cmd + " tidak tersedia, pilih 1 sampai 5.";
                 return false;
         }
     }
@@ -59,5 +63,5 @@ public class MenuState implements InputState {
     public String getMessage() { return message; }
 
     // Mengembalikan petunjuk tombol menu.
-    public String hint() { return "Pilih menu dengan tombol 1 sampai 4"; }
+    public String hint() { return "Pilih menu dengan tombol 1 sampai 5"; }
 }

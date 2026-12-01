@@ -23,6 +23,12 @@ public abstract class Tile {
     // Menentukan efek yang terjadi ketika Player menginjak tile.
     public abstract void onStep(Player player, Direction dir, GameMap map);
 
+    // Overload sesuai class diagram; implementasi lama tetap kompatibel.
+    public void onStep(Player player, GameMap map) { onStep(player, null, map); }
+
+    // Menangani Player yang meninggalkan tile.
+    public void onExit(Player player) { }
+
     // Memperbarui kondisi tile berdasarkan waktu yang berlalu.
     public abstract void update(double deltaTime);
 

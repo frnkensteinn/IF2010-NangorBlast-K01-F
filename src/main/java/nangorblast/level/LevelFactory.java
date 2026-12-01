@@ -16,7 +16,7 @@ import nangorblast.model.powerup.PowerUpTile;
 public abstract class LevelFactory {
 
     private static final double POWER_UP_CHANCE = 0.30; // Peluang Destructible Block berisi Power-Up.
-    private static final String POWER_UPS = "+frh"; // Simbol Power-Up yang sudah tersedia.
+    private static final String POWER_UPS = "+frhs"; // Simbol Power-Up yang sudah tersedia.
 
     private final java.util.Random random; // Sumber angka acak.
 
@@ -88,6 +88,9 @@ public abstract class LevelFactory {
 
             case 'f':
                 return new PowerUpTile(pos, new PowerUp(PowerUp.Type.BLAST_RANGE), symbol); // Fire Up.
+
+            case 's':
+                return new PowerUpTile(pos, new PowerUp(PowerUp.Type.SPEED_UP), symbol); // Speed Up.
 
             case 'r':
                 return new PowerUpTile(pos, new PowerUp(PowerUp.Type.REMOTE), symbol); // Remote Detonator.

@@ -8,6 +8,9 @@ import nangorblast.model.Position;
 
 public class GameMap {
 
+    public static final int WIDTH = 14;
+    public static final int HEIGHT = 10;
+
     private int width; // Menyimpan jumlah kolom pada map.
     private int height; // Menyimpan jumlah baris pada map.
     private Tile[][] tiles; // Menyimpan objek Tile dalam susunan dua dimensi berdasarkan koordinat y dan x.
@@ -53,6 +56,9 @@ public class GameMap {
             && pos.getX() >= 0 && pos.getX() < width
             && pos.getY() >= 0 && pos.getY() < height;
     }
+
+    // Alias nama method sesuai class diagram.
+    public boolean isInBounds(Position pos) { return isInsideMap(pos); }
 
     // Mengambil tile pada posisi tertentu jika posisinya berada di dalam map.
     public Tile getTile(Position pos) {

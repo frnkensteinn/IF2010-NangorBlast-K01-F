@@ -36,7 +36,24 @@ public class MapBuilder {
             grid[pos.getY()][pos.getX()] = symbol; // Menyimpan simbol pada koordinat yang ditentukan.
     }
 
+    // Menghitung kemunculan simbol untuk validasi jumlah spawn sebelum GameMap dibangun.
+    // Menghitung jumlah kemunculan simbol tertentu di seluruh grid.
+    public int countSymbol(char symbol) {
+        int count = 0;
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+                if (grid[y][x] == symbol) count++;
+        return count;
+    }
+
+    // Mengembalikan lebar grid agar editor dapat menampilkan batas koordinat.
+    public int getWidth() { return width; }
+
+    // Mengembalikan tinggi grid agar editor dapat menampilkan batas koordinat.
+    public int getHeight() { return height; }
+
     // Mengambil simbol pada posisi tertentu di dalam grid.
+    // Mengembalikan simbol grid pada posisi tertentu atau spasi jika di luar batas.
     public char getCell(Position pos) {
         // Mengembalikan spasi jika posisi tidak valid atau berada di luar grid.
         if (pos == null || pos.getX() < 0 || pos.getX() >= width
@@ -62,8 +79,13 @@ public class MapBuilder {
                 else if (symbol == 'B') map.setBossSpawn(pos); // Menetapkan posisi spawn Boss.
                 else if (symbol == 'X') map.setExitPosition(pos); // Menetapkan posisi pintu keluar.
 
-                Tile tile = factory.createTile(symbol, pos); // Membuat objek Tile sesuai simbol.
-                if (tile != null) map.setTile(pos, tile); // Memasang tile ke GameMap jika simbol dikenali.
+                Tile tile;
+                try {
+                    tile = factory.createTile(symbol, pos); // Membuat objek Tile sesuai simbol.
+                } catch (nangorblast.level.InvalidMapException e) {
+                    throw new IllegalArgumentException(e.getMessage(), e); // MapBuilder mempertahankan API tanpa checked exception.
+                }
+                map.setTile(pos, tile); // Memasang tile yang berhasil dibuat ke GameMap.
             }
 
         map.linkSwitchesToGates(); // Menghubungkan SwitchTile dengan GateTile setelah semua tile dibuat.

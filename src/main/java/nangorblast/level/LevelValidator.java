@@ -35,6 +35,12 @@ public class LevelValidator {
             requirePath(reachable, enemy, "Enemy");
     }
 
+    // Memeriksa keterjangkauan satu target dengan aturan block dan Switch/Gate yang sama.
+    public boolean canReach(GameMap map, Position target) {
+        if (map == null || target == null || map.getPlayerSpawns().isEmpty()) return false;
+        return explore(map, map.getPlayerSpawns().get(0)).contains(target);
+    }
+
     // BFS dari titik spawn Player.
     // Kondisi Gate ikut dicatat karena tile yang sama bisa punya jalur berbeda saat Gate terbuka.
     private java.util.Set<Position> explore(GameMap map, Position start) {

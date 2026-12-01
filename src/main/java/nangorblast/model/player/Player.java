@@ -10,25 +10,29 @@ import nangorblast.model.bomb.Bomb;
 import nangorblast.model.bomb.BombFactory;
 import nangorblast.model.bomb.BombType;
 import nangorblast.model.map.GameMap;
+import nangorblast.model.powerup.PowerUp;
 
 public class Player {
 
     private final int playerId; // Menyimpan identitas unik Player.
     private Position position; // Menyimpan posisi Player pada map.
+    private final Position spawnPoint; // Menyimpan titik spawn awal Player untuk respawn.
     private Direction direction = Direction.DOWN; // Menyimpan arah hadap Player, dengan arah awal ke bawah.
     private int lives = 3; // Menyimpan jumlah nyawa awal Player.
     private int bombCapacity = 1; // Menyimpan jumlah maksimum bom yang dapat dipasang bersamaan.
     private int activeBombs = 0; // Menyimpan jumlah bom milik Player yang saat ini masih aktif.
     private int blastRange = 1; // Menyimpan jangkauan ledakan bom Player.
-    private double speed = 1.0; // Menyimpan kecepatan pergerakan Player.
+    private double speed = 1.0; // Menyimpan kecepatan dasar pergerakan Player.
+    private double terrainSpeedMultiplier = 1.0; // Menyimpan pengali kecepatan dari tile lingkungan.
+    private long lastMoveNanos; // Waktu pergerakan terakhir untuk mengatur interval gerak.
     private boolean invulnerable = false; // Menandai apakah Player sedang kebal terhadap damage.
     private boolean remoteUnlocked = false; // Menandai apakah kemampuan RemoteBomb sudah terbuka.
     private PlayerState currentState = new NormalState(); // Menyimpan state yang sedang mengatur perilaku Player.
     private BombType selectedBombType = BombType.NORMAL; // Menyimpan jenis bom yang sedang dipilih Player.
 
-    private static final int MAX_LIVES = 5; // Menentukan batas maksimum nyawa Player.
-    private static final int MAX_BOMB_CAPACITY = 3; // Menentukan batas maksimum kapasitas bom Player.
-    private static final int MAX_BLAST_RANGE = 5; // Menentukan batas maksimum jangkauan ledakan bom.
+    public static final int MAX_LIVES = 5; // Menentukan batas maksimum nyawa Player.
+    public static final int MAX_BOMB_CAPACITY = 3; // Menentukan batas maksimum kapasitas bom Player.
+    public static final int MAX_BLAST_RANGE = 5; // Menentukan batas maksimum jangkauan ledakan bom.
 
     // Constructor untuk membuat Player dengan ID dan posisi awal tertentu.
     public Player(int playerId, Position position) {
@@ -36,6 +40,7 @@ public class Player {
 
         this.playerId = playerId; // Menyimpan ID Player.
         this.position = position; // Menyimpan posisi awal Player.
+        this.spawnPoint = position; // Menyimpan posisi awal sebagai titik respawn.
     }
 
     // Meminta state aktif untuk menangani pergerakan Player.
@@ -110,18 +115,12 @@ public class Player {
     public void respawn(GameMap map) {
         if (map == null || lives <= 0) return; // Respawn hanya dilakukan jika map tersedia dan Player masih memiliki nyawa.
 
-        java.util.List<Position> spawns = map.getPlayerSpawns(); // Mengambil seluruh posisi spawn Player yang tersedia.
-
-        for (Position spawn : spawns) {
-            if (!Game.getInstance().isOccupied(spawn)) { // Memeriksa apakah titik spawn tidak ditempati Player, Enemy, atau bom.
-                position = spawn; // Memindahkan Player ke titik spawn yang tersedia.
-                setState(new InvulnerableState()); // Memberikan kekebalan sementara setelah respawn.
-                return; // Menghentikan pencarian setelah menemukan titik spawn.
-            }
+        Position freePosition = Game.getInstance().findFreeTileNear(spawnPoint); // Mencari tile kosong terdekat dari spawn awal.
+        if (freePosition != null && !Game.getInstance().isOccupied(freePosition)) {
+            position = freePosition; // Memindahkan Player ke tile kosong yang ditemukan.
+            terrainSpeedMultiplier = 1.0; // Menghapus efek tile lingkungan sebelum respawn.
+            setState(new InvulnerableState()); // Memberikan kekebalan sementara setelah respawn.
         }
-
-        // Jika semua titik spawn terisi, Player tetap berada di posisi terakhir dan memperoleh kekebalan sementara.
-        setState(new InvulnerableState());
     }
 
     // Mengembalikan ID Player.
@@ -146,7 +145,41 @@ public class Player {
     public int getBlastRange() { return blastRange; }
 
     // Mengembalikan kecepatan pergerakan Player.
-    public double getSpeed() { return speed; }
+    public double getSpeed() { return speed * terrainSpeedMultiplier; }
+
+    // Memastikan interval gerak sesuai kecepatan efektif Player.
+    public boolean canMoveNow() {
+        if (lastMoveNanos == 0L) return true;
+        long intervalNanos = (long) (150_000_000L / getSpeed());
+        return System.nanoTime() - lastMoveNanos >= intervalNanos;
+    }
+
+    // Mencatat waktu terakhir Player berhasil berpindah tile.
+    public void markMoved() { lastMoveNanos = System.nanoTime(); }
+
+    // Mengembalikan kecepatan dasar tanpa pengaruh tile lingkungan.
+    public double getBaseSpeed() { return speed; }
+
+    // Menambah kecepatan dasar sebesar 0.5 hingga maksimum 2.0.
+    public void increaseSpeed() {
+        speed = Math.min(2.0, speed + 0.5);
+    }
+
+    // Mengubah pengali kecepatan dari tile lingkungan.
+    public void setTerrainSpeedMultiplier(double multiplier) {
+        terrainSpeedMultiplier = Math.max(0.1, multiplier);
+    }
+
+    // Mengembalikan titik spawn awal Player.
+    public Position getSpawnPoint() { return spawnPoint; }
+
+    // Menandai apakah Player masih memiliki nyawa.
+    public boolean isAlive() { return lives > 0; }
+
+    // Menerapkan Power-Up kepada Player.
+    public void applyPowerUp(PowerUp powerUp) {
+        if (powerUp != null) powerUp.applyTo(this);
+    }
 
     // Mengembalikan status apakah Player sedang kebal.
     public boolean isInvulnerable() { return invulnerable; }
@@ -169,7 +202,7 @@ public class Player {
 
     // Mengubah kecepatan Player dengan memastikan nilainya minimal 0.1.
     public void setSpeed(double speed) {
-        this.speed = Math.max(0.1, speed);
+        this.speed = Math.max(0.1, Math.min(2.0, speed));
     }
 
     // Mengurangi satu nyawa Player jika jumlah nyawa masih lebih dari nol.

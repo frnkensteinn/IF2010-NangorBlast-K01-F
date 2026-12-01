@@ -11,6 +11,7 @@ public class PowerUp {
         EXTRA_LIFE,  // Menambah jumlah nyawa Player.
         EXTRA_BOMB,  // Menambah kapasitas maksimum bom yang dapat dipasang bersamaan.
         BLAST_RANGE, // Menambah jangkauan ledakan bom Player.
+        SPEED_UP,    // Menambah kecepatan dasar pergerakan Player.
         REMOTE       // Membuka kemampuan menggunakan RemoteBomb.
     }
 
@@ -41,6 +42,10 @@ public class PowerUp {
 
             case BLAST_RANGE:
                 player.increaseBlastRange(); // Menambah jangkauan ledakan bom Player.
+                break;
+
+            case SPEED_UP:
+                player.increaseSpeed(); // Menambah kecepatan dasar sebesar 0.5 hingga maksimum 2.0.
                 break;
 
             case REMOTE:

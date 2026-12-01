@@ -132,9 +132,9 @@ public class TerminalUI {
         graphics.putString(
             startX,
             statusY++,
-            "TIME: " + (int) Math.ceil(session.getTimer().getRemainingTime())
-                + " | SCORE: " + session.getSharedScore()
-                + " | STATE: " + session.getGameState()
+            "TIME: " + Game.getInstance().getTimer()
+                + " | SCORE: " + Game.getInstance().getScore()
+                + " | STATE: " + Game.getInstance().getGameState()
         );
 
         // Instruksi kontrol.
@@ -153,11 +153,11 @@ public class TerminalUI {
         );
 
         // Pesan ketika permainan selesai.
-        if (session.getGameState() == GameState.WIN
-                || session.getGameState() == GameState.LOSE) {
+        if (Game.getInstance().getGameState() == GameState.WIN
+                || Game.getInstance().getGameState() == GameState.LOSE) {
 
             graphics.setForegroundColor(
-                session.getGameState() == GameState.WIN
+                Game.getInstance().getGameState() == GameState.WIN
                     ? TextColor.ANSI.GREEN
                     : TextColor.ANSI.RED
             );
@@ -165,7 +165,7 @@ public class TerminalUI {
             graphics.putString(
                 startX,
                 statusY + 1,
-                "GAME " + session.getGameState() + " - PRESS ESC TO EXIT"
+                "GAME " + Game.getInstance().getGameState() + " - PRESS ESC TO EXIT"
             );
         }
 

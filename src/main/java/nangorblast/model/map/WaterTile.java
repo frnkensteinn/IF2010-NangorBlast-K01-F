@@ -18,12 +18,19 @@ public class WaterTile extends Tile {
 
     // Mengurangi kecepatan Player ketika menginjak tile air.
     public void onStep(Player player, Direction dir, GameMap map) {
-        if (player != null) player.setSpeed(speedMultiplier); // Mengatur kecepatan Player menjadi 0.5 jika Player tersedia.
+        if (player != null) player.setTerrainSpeedMultiplier(speedMultiplier); // Mengalikan kecepatan dasar Player dengan 0.5.
+    }
+
+    // Mengembalikan pengali kecepatan ketika Player meninggalkan air.
+    public void onExit(Player player) {
+        if (player != null) player.setTerrainSpeedMultiplier(1.0);
     }
 
     // Tidak memiliki kondisi yang perlu diperbarui.
+    // Air tidak memiliki perilaku yang berubah seiring waktu.
     public void update(double deltaTime) { }
 
     // Mengembalikan simbol W untuk menggambarkan tile air.
+    // Mengembalikan simbol W untuk tile air.
     public char getSymbol() { return 'W'; }
 }

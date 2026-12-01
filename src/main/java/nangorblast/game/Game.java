@@ -5,6 +5,7 @@
 package nangorblast.game;
 
 import nangorblast.controller.GameOverState;
+import nangorblast.controller.KeyBindings;
 import nangorblast.controller.InputState;
 import nangorblast.controller.MenuState;
 import nangorblast.controller.PausedState;
@@ -53,7 +54,9 @@ public class Game {
     private LevelFactory levelFactory = new BlueResortFactory(); // Membuat objek untuk map kelompok.
 
     private GameMap map; // Map yang sedang dimainkan.
-    private MultiplayerSession session; // Menyimpan Player, timer, dan GameState.
+    private MultiplayerSession session; // Menyimpan daftar Player dan keyBindings.
+    private Timer timer = new Timer(START_TIME); // Timer permainan dikelola langsung oleh Game.
+    private GameState gameState = GameState.MENU; // Kondisi permainan dikelola langsung oleh Game.
     private InputState inputState = new MenuState(); // Menentukan arti tombol saat ini.
     private String mapPath; // Path map terakhir, dipakai lagi saat restart.
     private int playerCount = 1; // Jumlah Player, dipakai lagi saat restart.
@@ -88,7 +91,9 @@ public class Game {
         map = newMap;
         mapPath = path;
         playerCount = numberOfPlayers;
-        session = new MultiplayerSession(map, START_TIME); // Timer mulai dari 300 dan state langsung PLAYING.
+        session = new MultiplayerSession(map); // Sesi hanya menyimpan data multiplayer.
+        timer = new Timer(START_TIME); // Membuat ulang timer untuk permainan baru.
+        gameState = GameState.PLAYING; // Permainan baru dimulai dalam kondisi PLAYING.
         scoreManager.reset();
 
         clearObjects();
@@ -135,8 +140,10 @@ public class Game {
 
     // Membuat Player. Map hanya punya satu spawn, jadi Player kedua ditaruh di tile kosong terdekat.
     private void spawnPlayers() {
-        for (int id = 1; id <= playerCount; id++)
-            session.addPlayer(new Player(id, findFreeTileNear(map.getPlayerSpawns().get(0))));
+        for (int id = 1; id <= playerCount; id++) {
+            Player player = new Player(id, findFreeTileNear(map.getPlayerSpawns().get(0)));
+            session.addPlayer(player, id == 1 ? KeyBindings.playerOne() : KeyBindings.playerTwo());
+        }
     }
 
     // Menyembunyikan Remote Detonator di salah satu Destructible Block.
@@ -193,7 +200,7 @@ public class Game {
     public synchronized void pause() {
         if (getGameState() != GameState.PLAYING) return;
 
-        session.setGameState(GameState.PAUSED);
+        setGameState(GameState.PAUSED);
         inputState = new PausedState(inputState); // State lama disimpan untuk dipakai lagi saat resume.
     }
 
@@ -202,13 +209,13 @@ public class Game {
         if (getGameState() != GameState.PAUSED) return;
 
         inputState = ((PausedState) inputState).getPrevious();
-        session.setGameState(GameState.PLAYING);
+        setGameState(GameState.PLAYING);
     }
 
     // Menghentikan permainan dan kembali ke menu utama.
     public synchronized void backToMenu() {
         stopLoops();
-        if (session != null) session.setGameState(GameState.MENU);
+        gameState = GameState.MENU;
         inputState = new MenuState();
     }
 
@@ -231,7 +238,7 @@ public class Game {
     public synchronized void updateTimer(double deltaTime) {
         if (getGameState() != GameState.PLAYING) return;
 
-        session.updateTime(deltaTime);
+        timer.update(deltaTime);
         checkGameOver();
     }
 
@@ -316,19 +323,32 @@ public class Game {
     public synchronized void checkGameOver() {
         if (getGameState() != GameState.PLAYING) return;
 
-        if (livingPlayers().isEmpty() || session.getTimer().isFinished()) {
+        GameState result = checkGameResult();
+        if (result == GameState.LOSE) {
             endGame(GameState.LOSE);
-        } else if (enemies.isEmpty() && isPlayerAtExit()) {
+        } else if (result == GameState.WIN) {
             int lives = 0;
-
-            for (Player player : livingPlayers())
-                lives += player.getLives();
-
+            for (Player player : livingPlayers()) lives += player.getLives();
             scoreManager.applyWinBonus(lives, getTimer());
             endGame(GameState.WIN);
         }
 
-        session.addScore(scoreManager.getScore() - session.getSharedScore()); // Menyamakan score yang dibaca TerminalUI.
+    }
+
+    // Menentukan hasil permainan berdasarkan Player, Boss, exit, dan timer.
+    private GameState checkGameResult() {
+        if (session.areAllPlayersDefeated() || timer.isFinished()) return GameState.LOSE;
+        if (enemies.isEmpty() && session.areAllBossesDefeated()
+                && session.hasActivePlayerReachedExit()) return GameState.WIN;
+        return GameState.PLAYING;
+    }
+
+    // Mengubah kondisi permainan dan mengatur timer ketika pause atau resume.
+    private void setGameState(GameState state) {
+        if (state == null) return;
+        gameState = state;
+        if (state == GameState.PAUSED) timer.pause();
+        else if (state == GameState.PLAYING) timer.resume();
     }
 
     // Memeriksa apakah ada Player hidup yang berdiri di pintu keluar.
@@ -342,7 +362,7 @@ public class Game {
     // Menghentikan permainan dengan hasil WIN atau LOSE.
     private void endGame(GameState result) {
         stopLoops();
-        session.setGameState(result);
+        gameState = result;
         inputState = new GameOverState();
     }
 
@@ -491,6 +511,11 @@ public class Game {
     // Mengembalikan sesi permainan.
     public synchronized MultiplayerSession getSession() { return session; }
 
+    // Mengganti state input, misalnya dari menu utama ke editor map.
+    public synchronized void setInputState(InputState state) {
+        if (state != null) inputState = state;
+    }
+
     // Mengembalikan state yang sedang menerima tombol.
     public synchronized InputState getInputState() { return inputState; }
 
@@ -505,12 +530,12 @@ public class Game {
 
     // Mengembalikan kondisi permainan. Sebelum ada sesi berarti masih di menu.
     public synchronized GameState getGameState() {
-        return session == null ? GameState.MENU : session.getGameState();
+        return gameState;
     }
 
     // Mengembalikan sisa waktu dalam detik, dibulatkan ke atas seperti yang tampil di layar.
     public synchronized int getTimer() {
-        return session == null ? START_TIME : (int) Math.ceil(session.getTimer().getRemainingTime());
+        return (int) Math.ceil(timer.getRemainingTime());
     }
 
     // Memeriksa apakah permainan sudah selesai.

@@ -1,8 +1,10 @@
-// MultiplayerSession mengelola data sesi permainan multiplayer.
-// Class ini menyimpan Player, shared score, GameState, GameMap, dan Timer.
+// MultiplayerSession mengelola data pemain dan konfigurasi kontrol multiplayer.
+// Timer, score, dan GameState dikelola oleh Game.
 
 package nangorblast.game;
 
+import nangorblast.controller.KeyBindings;
+import nangorblast.model.enemy.BossEnemy;
 import nangorblast.model.Position;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.player.Player;
@@ -12,34 +14,44 @@ public class MultiplayerSession {
     private final java.util.List<Player> players =
         new java.util.ArrayList<Player>(); // Menyimpan daftar Player yang mengikuti sesi permainan.
 
-    private int sharedScore; // Menyimpan skor bersama yang dikumpulkan seluruh Player.
-    private GameState gameState = GameState.PLAYING; // Menyimpan kondisi sesi permainan, dengan kondisi awal PLAYING.
-    private final GameMap map; // Menyimpan map yang digunakan selama sesi berlangsung.
-    private final Timer timer; // Menyimpan timer untuk membatasi durasi permainan.
+    private final java.util.Map<Player, KeyBindings> keyBindings =
+        new java.util.HashMap<Player, KeyBindings>(); // Menyimpan konfigurasi tombol masing-masing Player.
 
-    // Constructor default untuk membuat sesi dengan durasi 300 detik.
+    private final GameMap map; // Map yang dipakai oleh seluruh Player dalam sesi.
+
+    // Membuat sesi multiplayer untuk map yang sedang dimainkan.
     public MultiplayerSession(GameMap map) {
-        this(map, 300); // Memanggil constructor utama dengan durasi default 300 detik.
-    }
-
-    // Constructor untuk membuat sesi dengan map dan durasi permainan tertentu.
-    public MultiplayerSession(GameMap map, double durationSeconds) {
         if (map == null)
             throw new IllegalArgumentException("GameMap tidak boleh null"); // Memastikan sesi memiliki map.
 
         this.map = map; // Menyimpan map yang digunakan sesi.
-        timer = new Timer(durationSeconds); // Membuat timer berdasarkan durasi yang diberikan.
     }
 
     // Menambahkan Player ke sesi jika belum ada dan jumlah Player belum mencapai dua.
     public void addPlayer(Player player) {
-        if (player != null && players.size() < 2 && !players.contains(player))
-            players.add(player); // Menambahkan Player jika memenuhi seluruh ketentuan.
+        addPlayer(player, players.isEmpty() ? KeyBindings.playerOne() : KeyBindings.playerTwo());
+    }
+
+    // Menambahkan Player sekaligus konfigurasi tombolnya.
+    public void addPlayer(Player player, KeyBindings keys) {
+        if (player != null && keys != null && players.size() < 2 && !players.contains(player)) {
+            players.add(player);
+            keyBindings.put(player, keys);
+        }
+    }
+
+    // Mengembalikan konfigurasi tombol milik Player tertentu.
+    public KeyBindings getKeyBindings(Player player) { return keyBindings.get(player); }
+
+    // Mengembalikan salinan seluruh konfigurasi tombol agar map internal tidak diubah langsung.
+    public java.util.Map<Player, KeyBindings> getAllKeyBindings() {
+        return new java.util.HashMap<Player, KeyBindings>(keyBindings);
     }
 
     // Menghapus Player dari sesi.
     // Mengembalikan true jika Player berhasil dihapus.
     public boolean removePlayer(Player player) {
+        keyBindings.remove(player);
         return players.remove(player);
     }
 
@@ -60,19 +72,25 @@ public class MultiplayerSession {
         if (exit == null) return false; // Mengembalikan false jika map tidak memiliki pintu keluar.
 
         for (Player player : players)
-            if (player.getPosition().equals(exit)) return true; // Mengembalikan true jika posisi salah satu Player sama dengan posisi exit.
+            if (player.isAlive() && player.getPosition().equals(exit)) return true; // Mengembalikan true jika posisi salah satu Player sama dengan posisi exit.
 
         return false; // Tidak ada Player yang mencapai pintu keluar.
     }
 
-    // Menambahkan nilai ke shared score sesi.
-    public void addScore(int score) {
-        sharedScore += score; // Menambahkan skor yang diperoleh ke total skor bersama.
-    }
+    // Alias nama method sesuai class diagram.
+    // Alias method diagram untuk memeriksa Player aktif yang mencapai exit.
+    public boolean hasActivePlayerReachedExit() { return hasPlayerReachedExit(); }
 
-    // Memperbarui timer sesi berdasarkan waktu yang berlalu.
-    public void updateTime(double deltaTime) {
-        timer.update(deltaTime); // Meneruskan waktu yang berlalu kepada Timer.
+    // Memeriksa apakah seluruh Player sudah kalah.
+    // Mengembalikan apakah seluruh Player sudah kehabisan nyawa.
+    public boolean areAllPlayersDefeated() { return isAllPlayersDefeated(); }
+
+    // Memeriksa apakah semua BossEnemy sudah dikalahkan.
+    // Memeriksa apakah tidak ada BossEnemy yang masih hidup di Game.
+    public boolean areAllBossesDefeated() {
+        for (nangorblast.model.enemy.Enemy enemy : Game.getInstance().getEnemies())
+            if (enemy instanceof BossEnemy && !enemy.isDefeated()) return false;
+        return true;
     }
 
     // Mengembalikan salinan daftar Player agar daftar internal tidak diubah langsung dari luar.
@@ -80,27 +98,8 @@ public class MultiplayerSession {
         return new java.util.ArrayList<Player>(players);
     }
 
-    // Mengembalikan total shared score.
-    public int getSharedScore() { return sharedScore; }
-
-    // Mengembalikan kondisi sesi permainan saat ini.
-    public GameState getGameState() { return gameState; }
-
-    // Mengubah kondisi sesi dan menyesuaikan timer jika permainan dijeda atau dilanjutkan.
-    public void setGameState(GameState gameState) {
-        if (gameState == null) return; // Mengabaikan perubahan jika state baru tidak tersedia.
-
-        this.gameState = gameState; // Menyimpan kondisi sesi yang baru.
-
-        if (gameState == GameState.PAUSED)
-            timer.pause(); // Menghentikan timer ketika permainan dijeda.
-        else if (gameState == GameState.PLAYING)
-            timer.resume(); // Melanjutkan timer ketika permainan kembali berjalan.
-    }
-
     // Mengembalikan GameMap yang digunakan sesi.
+    // Mengembalikan map yang digunakan seluruh Player dalam sesi.
     public GameMap getMap() { return map; }
 
-    // Mengembalikan Timer yang digunakan sesi.
-    public Timer getTimer() { return timer; }
 }

@@ -13,7 +13,6 @@ public class SwitchTile extends Tile {
     private final java.util.List<SwitchObserver> observers =
         new java.util.ArrayList<SwitchObserver>(); // Menyimpan objek yang akan menerima notifikasi ketika switch diaktifkan.
 
-    private boolean activated; // Menandai apakah switch sudah pernah diaktifkan.
 
     // Constructor untuk membuat switch yang dapat diinjak dan tidak menghalangi ledakan.
     public SwitchTile(Position position) {
@@ -27,6 +26,7 @@ public class SwitchTile extends Tile {
     }
 
     // Menghapus observer dari daftar penerima notifikasi.
+    // Menghapus observer agar tidak lagi menerima notifikasi dari switch.
     public void detach(SwitchObserver observer) {
         observers.remove(observer);
     }
@@ -42,22 +42,18 @@ public class SwitchTile extends Tile {
         notifyObservers(null); // Memanggil method notifyObservers(GameMap) dengan nilai null.
     }
 
-    // Mengaktifkan switch ketika diinjak Player dan memberi notifikasi kepada observer.
+    // Setiap kali diinjak, switch membalik kondisi seluruh Gate pada map.
     public void onStep(Player player, Direction dir, GameMap map) {
-        if (!activated) { // Memastikan switch hanya diaktifkan sekali.
-            activated = true; // Menandai switch sudah aktif.
-            notifyObservers(map); // Memberi tahu seluruh observer bahwa switch telah diaktifkan.
-        }
+        notifyObservers(map);
     }
 
-    // Mengembalikan status apakah switch sudah diaktifkan.
-    public boolean isActivated() { return activated; }
-
     // Tidak memiliki kondisi yang perlu diperbarui.
+    // Switch tidak memiliki perilaku yang berubah seiring waktu.
     public void update(double deltaTime) { }
 
     // Mengembalikan simbol berdasarkan status switch.
+    // Mengembalikan simbol S agar switch tidak tertukar dengan Speed Up (s).
     public char getSymbol() {
-        return activated ? 's' : 'S'; // Menggunakan s jika aktif dan S jika belum aktif.
+        return 'S'; // Simbol switch selalu S; huruf s dipakai untuk Speed Up.
     }
 }

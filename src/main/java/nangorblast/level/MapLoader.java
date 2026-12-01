@@ -80,8 +80,7 @@ public class MapLoader {
 
                 if (factory.isPowerUpSymbol(symbol)) continue; // Tilenya dipasang setelah map jadi.
 
-                if (tiles.createTile(symbol, pos) == null)
-                    throw new InvalidMapException("Simbol '" + symbol + "' di baris " + (y + 1) + " tidak dikenal");
+                tiles.createTile(symbol, pos); // Factory melempar InvalidMapException jika simbol tidak dikenal.
 
                 builder.setCell(pos, symbol);
             }

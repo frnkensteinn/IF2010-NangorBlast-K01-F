@@ -4,14 +4,18 @@
 package nangorblast.model.map;
 
 import nangorblast.model.Position;
+import nangorblast.level.InvalidMapException;
 import nangorblast.model.block.DestructibleBlock;
 import nangorblast.model.block.IndestructibleBlock;
 import nangorblast.model.block.ReinforcedBlock;
+import nangorblast.model.powerup.PowerUp;
+import nangorblast.model.powerup.PowerUpTile;
 
 public class TileFactory {
 
     // Membuat objek Tile berdasarkan simbol dan posisi yang diberikan.
-    public Tile createTile(char symbol, Position pos) {
+    // Membuat jenis Tile yang sesuai dengan simbol di file map.
+    public Tile createTile(char symbol, Position pos) throws InvalidMapException {
         switch (symbol) {
             case '.':
             case 'P':
@@ -35,15 +39,17 @@ public class TileFactory {
                 return new ExitTile(pos); // Membuat tile pintu keluar.
 
             case 'S':
+                return new SwitchTile(pos); // Switch selalu menggunakan simbol S.
+
             case 's':
-                return new SwitchTile(pos); // Membuat switch, baik yang belum aktif maupun yang sudah aktif.
+                return new PowerUpTile(pos, new PowerUp(PowerUp.Type.SPEED_UP), symbol); // Simbol s adalah Power-Up Speed Up.
 
             case 'G':
             case 'g':
                 return new GateTile(pos); // Membuat gerbang, baik yang tertutup maupun yang terbuka.
 
             default:
-                return null; // Mengembalikan null jika simbol tidak dikenali.
+                throw new InvalidMapException("Simbol tile tidak dikenal: '" + symbol + "'"); // Menolak simbol yang tidak memiliki jenis Tile.
         }
     }
 }
