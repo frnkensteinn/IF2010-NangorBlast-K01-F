@@ -2,14 +2,20 @@ package controller;
 
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
+import java.util.function.Consumer;
 import view.GameWindow;
 
 public class GameController implements KeyListener {
     private GameWindow window;
     private int activeKey = -1;
+    private Consumer<Integer> inputHandler;
 
     public GameController(GameWindow window) {
         this.window = window;
+    }
+
+    public void setInputHandler(Consumer<Integer> inputHandler) {
+        this.inputHandler = inputHandler;
     }
 
     @Override
@@ -25,28 +31,8 @@ public class GameController implements KeyListener {
 
         if (window.getGamePanel().isPaused()) return;
 
-        switch (code) {
-            case KeyEvent.VK_W:
-            case KeyEvent.VK_UP:
-                break;
-            case KeyEvent.VK_S:
-            case KeyEvent.VK_DOWN:
-                break;
-            case KeyEvent.VK_A:
-            case KeyEvent.VK_LEFT:
-                break;
-            case KeyEvent.VK_D:
-            case KeyEvent.VK_RIGHT:
-                break;
-            case KeyEvent.VK_SPACE:
-            case KeyEvent.VK_B:
-                break;
-            case KeyEvent.VK_1:
-            case KeyEvent.VK_2:
-            case KeyEvent.VK_3:
-                break;
-            case KeyEvent.VK_Q:
-                break;
+        if (inputHandler != null) {
+            inputHandler.accept(code);
         }
     }
 

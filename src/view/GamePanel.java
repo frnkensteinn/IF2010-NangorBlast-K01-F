@@ -26,6 +26,7 @@ public class GamePanel extends JPanel {
     private boolean paused = false;
 
     private List<Enemy> enemies = new ArrayList<>();
+    private List<int[]> activeBombs = new ArrayList<>();
     private List<int[]> activeExplosions = new ArrayList<>();
 
     public GamePanel(GameWindow window) {
@@ -120,6 +121,11 @@ public class GamePanel extends JPanel {
     }
 
     private void drawEntities(Graphics2D g) {
+        g.setColor(Color.BLACK);
+        for (int[] bomb : activeBombs) {
+            g.fillOval(bomb[0] * tileSize + 10, bomb[1] * tileSize + 10, tileSize - 20, tileSize - 20);
+        }
+
         for (Enemy enemy : enemies) {
             if (!enemy.isActive()) continue;
             if (enemy instanceof BossEnemy) {
@@ -176,5 +182,6 @@ public class GamePanel extends JPanel {
         this.selectedBombType = bombType;
     }
     public void setEnemies(List<Enemy> enemies) { this.enemies = enemies; }
+    public void setActiveBombs(List<int[]> bombs) { this.activeBombs = bombs; }
     public void setActiveExplosions(List<int[]> explosions) { this.activeExplosions = explosions; }
 }
