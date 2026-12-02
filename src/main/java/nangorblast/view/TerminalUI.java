@@ -63,7 +63,11 @@ public class TerminalUI {
             for (int x = 0; x < map.getWidth(); x++) {
 
                 Position pos = new Position(x, y);
-                char symbol = map.getSymbolAt(pos);
+
+                // Mengambil simbol tile asli, bukan marker spawn P/E.
+                char symbol = map.getTile(pos) == null
+                    ? ' '
+                    : map.getTile(pos).getSymbol();
 
                 // Menggambar bom.
                 for (Bomb bomb : Game.getInstance().getBombs()) {
@@ -82,7 +86,7 @@ public class TerminalUI {
                 // Menggambar Enemy.
                 for (Enemy enemy : Game.getInstance().getEnemies()) {
                     if (!enemy.isDefeated() && enemy.getPosition().equals(pos)) {
-                        symbol = enemy.getSymbol();
+                        symbol = Character.toUpperCase(enemy.getSymbol());
                     }
                 }
 
