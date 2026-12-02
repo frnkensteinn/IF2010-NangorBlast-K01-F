@@ -15,6 +15,7 @@ import nangorblast.game.MultiplayerSession;
 import nangorblast.model.Position;
 import nangorblast.model.bomb.Bomb;
 import nangorblast.model.enemy.Enemy;
+import nangorblast.model.explosion.Explosion;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.player.Player;
 
@@ -67,7 +68,14 @@ public class TerminalUI {
                 // Menggambar bom.
                 for (Bomb bomb : Game.getInstance().getBombs()) {
                     if (bomb.getPosition().equals(pos)) {
-                        symbol = 'o';
+                        symbol = bomb.getSymbol(); // o normal, O pumped, Q remote
+                    }
+                }
+
+                // F03: area ledakan
+                for (Explosion explosion : Game.getInstance().getExplosions()) {
+                    if (explosion.covers(pos)) {
+                        symbol = '*';
                     }
                 }
 
@@ -123,6 +131,7 @@ public class TerminalUI {
                     + "/" + player.getBombCapacity()
                     + " | Range: " + player.getBlastRange()
                     + (player.isInvulnerable() ? " | INVULNERABLE" : "")
+                    + (player.isShielded() ? " | SHIELD" : "")
             );
         }
 
@@ -227,6 +236,14 @@ public class TerminalUI {
 
             case 'o':
                 color = TextColor.ANSI.RED;
+                break;
+
+            case 'O':
+                color = TextColor.ANSI.RED_BRIGHT;
+                break;
+
+            case 'Q':
+                color = TextColor.ANSI.YELLOW_BRIGHT;
                 break;
 
             default:

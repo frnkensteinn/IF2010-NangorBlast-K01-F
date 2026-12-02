@@ -267,6 +267,15 @@ public class Game {
         for (Bomb bomb : bombs.snapshot())
             bomb.update(deltaTime);
 
+        // B02: bomb yang ditendang maju satu tile kalau jalannya kosong
+        for (Bomb bomb : bombs.snapshot())
+            if (bomb.readyToSlide(deltaTime)) slideBomb(bomb);
+
+        // F03: ledakan dari bomb yang meledak di tick ini ikut diproses
+        for (Explosion explosion : explosions.snapshot())
+            explosion.update(deltaTime, map, livingPlayers(), enemies.snapshot(), bombs.snapshot());
+        explosions.removeMatching(e -> !e.isActive());
+
         map.update(deltaTime);
         finishCycle();
     }
@@ -385,6 +394,18 @@ public class Game {
             if (!bomb.isDetonated() && bomb.getPosition().equals(pos)) return true;
 
         return false;
+    }
+
+    // B02: berhenti kalau tile berikutnya block, gate tertutup, batas map, bomb lain, enemy, atau player
+    private void slideBomb(Bomb bomb) {
+        Position next = bomb.nextPosition();
+        boolean blocked = !map.isWalkable(next) || hasBombAt(next) || isEnemyAt(next);
+
+        for (Player player : livingPlayers())
+            if (player.getPosition().equals(next)) blocked = true;
+
+        if (blocked) bomb.stopMoving();
+        else bomb.moveTo(next);
     }
 
     // Meledakkan semua Remote Bomb milik Player.

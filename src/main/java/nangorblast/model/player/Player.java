@@ -209,4 +209,9 @@ public class Player {
     public void loseLife() {
         if (lives > 0) lives--;
     }
+
+    // BXX: dipakai HUD untuk menampilkan status perisai
+    public boolean isShielded() {
+        return currentState instanceof ShieldState;
+    }
 }

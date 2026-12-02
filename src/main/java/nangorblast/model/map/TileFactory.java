@@ -10,6 +10,7 @@ import nangorblast.model.block.IndestructibleBlock;
 import nangorblast.model.block.ReinforcedBlock;
 import nangorblast.model.powerup.PowerUp;
 import nangorblast.model.powerup.PowerUpTile;
+import nangorblast.model.powerup.PowerUpType;
 
 public class TileFactory {
 
@@ -42,7 +43,7 @@ public class TileFactory {
                 return new SwitchTile(pos); // Switch selalu menggunakan simbol S.
 
             case 's':
-                return new PowerUpTile(pos, new PowerUp(PowerUp.Type.SPEED_UP), symbol); // Simbol s adalah Power-Up Speed Up.
+                return new PowerUpTile(pos, new PowerUp(pos, PowerUpType.SPEED_UP), symbol); // Simbol s adalah Power-Up Speed Up.
 
             case 'G':
             case 'g':

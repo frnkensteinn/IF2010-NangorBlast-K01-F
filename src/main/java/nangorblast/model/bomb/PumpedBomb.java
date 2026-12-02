@@ -17,4 +17,9 @@ public class PumpedBomb extends Bomb{
     public boolean canDestroyReinforced(){
         return true;
     }
+
+    @Override
+    public char getSymbol(){
+        return 'O';
+    }
 }
