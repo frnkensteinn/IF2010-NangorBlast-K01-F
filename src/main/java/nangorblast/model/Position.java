@@ -38,4 +38,10 @@ public class Position {
     public int hashCode() {
         return 31 * x + y; // Menggabungkan koordinat x dan y menjadi nilai hash.
     }
+
+    // agar posisi terbaca seperti format koordinat
+    @Override 
+    public String toString(){
+        return "(" + getX() + ", " + getY() + ")";
+    }
 }
