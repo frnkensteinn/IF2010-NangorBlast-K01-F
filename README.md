@@ -1,33 +1,65 @@
 # Nangor Blast
 
-Permainan Bomberman berbasis CLI untuk Tugas Besar IF2010 Pemrograman Berorientasi Objek.
-Kelompok K01-F · Map tipe **B: Blue Resort** (boss: Leviathan).
+Game Bomberman berbasis CLI untuk Tugas Besar IF2010 Pemrograman Berorientasi Objek, dikerjakan kelompok K01-F. Kami mendapat map tipe B, Blue Resort, dengan boss Leviathan.
 
-## Deskripsi Singkat
-Pemain mengendalikan Deeper untuk mengalahkan 5 Normal Enemy dan Boss Leviathan, lalu mencapai pintu keluar dalam 300 detik. Map Blue Resort memiliki Water Tile, Switch, dan Gate.
+## Deskripsi singkat
+
+Pemain mengendalikan Deeper. Untuk menang, pemain harus mengalahkan 5 Normal Enemy dan Leviathan, lalu sampai ke pintu keluar sebelum waktu 300 detik habis. Di Blue Resort ada Water Tile yang memperlambat gerak, serta Switch yang membuka dan menutup Gate.
 
 ## Kebutuhan
+
 - Java JDK 21 atau lebih baru
-- Gradle (sudah tersedia lewat Gradle Wrapper `gradlew`)
+- Gradle, sudah termasuk lewat Gradle Wrapper (`gradlew`)
 - GNU Make
 
-## Cara Kompilasi dan Menjalankan
+## Cara kompilasi dan menjalankan
+
 ```bash
 make build     # kompilasi
-make run       # menjalankan permainan (CLI / Terminal)
-make run-gui   # menjalankan permainan (Swing GUI)
-make clean     # membersihkan hasil build
+make run       # menjalankan permainan di terminal (default)
+make run-gui   # menjalankan permainan dengan GUI Swing
+make clean     # menghapus hasil build
+```
 
 ## Kontrol
+
+Menu utama:
+
 | Tombol | Aksi |
 |---|---|
-| W / A / S / D | Bergerak |
-| B | Pasang bomb |
-| E | Ganti jenis bomb (aturan final menyusul) |
-| Q | Ledakkan Remote Bomb |
-| P | Pause |
+| 1 | Main 1 player |
+| 2 | Main 2 player |
+| 3 | How to Play |
+| 4 | Keluar |
+| 5 | Map Maker |
 
-## Struktur Repository
+Saat bermain:
+
+| Aksi | Player 1 | Player 2 |
+|---|---|---|
+| Bergerak | W / A / S / D | Panah |
+| Pasang bomb | Space atau B | M |
+| Ledakkan Remote Bomb | E | N |
+| Pilih Normal / Pumped / Remote Bomb | 1 / 2 / 3 | 8 / 9 / 0 |
+
+Tombol P untuk pause dan ESC untuk kembali ke menu. Saat pause, tekan P untuk lanjut, R untuk mengulang, atau M untuk kembali ke menu. Setelah menang atau kalah, tekan R untuk main lagi atau M untuk ke menu.
+
+Remote Bomb baru bisa dipilih setelah pemain mengambil Power-Up Remote Detonator.
+
+## Simbol di layar
+
+Simbol map mengikuti legenda di spesifikasi. Untuk bomb dan Power-Up tambahan, kami memakai simbol berikut:
+
+| Simbol | Arti |
+|---|---|
+| `o` | Normal Bomb |
+| `O` | Pumped Bomb |
+| `Q` | Remote Bomb |
+| `*` | Area ledakan |
+| `k` | Power-Up Shield (fitur kreativitas) |
+
+## Struktur repository
+
 ```
 src/main/java/nangorblast/
   Main.java          entry point
@@ -36,24 +68,24 @@ src/main/java/nangorblast/
     bomb/            Bomb, jenis bomb, BombFactory (F02)
     explosion/       Explosion (F03)
     block/           Block dan turunannya (F04)
-    enemy/           Enemy dan Boss (F05)
-    powerup/         PowerUp dan PowerUpTile (F06)
+    enemy/           Enemy, NormalEnemy, Leviathan (F05)
+    powerup/         PowerUp, efek Power-Up, Shield (F06, BXX)
     map/             GameMap dan Tile Blue Resort (F07)
   game/              Game, GameState, sesi, timer, thread loop (F00, F09)
   game/score/        ScoreManager (F08)
   level/             LevelFactory, MapLoader, validasi map (F00, B05)
   controller/        input keyboard, command, input state (F09)
-  view/              tampilan terminal Lanterna (F09, B01)
+  view/              tampilan terminal Lanterna dan GUI Swing (F09, B01)
   mapmaker/          Map Maker (B03)
 config/              file map (blue_resort.txt)
 doc/                 dokumen (class diagram, pembagian tugas, buklet)
 Makefile             otomasi build, run, clean
 ```
 
-Kode dikelompokkan per domain (model, controller, view) mengikuti MVC, bukan per kode fitur.
-Class baru diletakkan di package yang sesuai dengan domainnya.
+Package disusun per domain mengikuti MVC: `model` untuk data dan aturan game, `controller` untuk input, dan `view` untuk tampilan. Class baru masuk ke package yang sesuai dengan domainnya.
 
-## Pembagian Tugas
+## Pembagian tugas
+
 | Nama | NIM | Bagian |
 |---|---|---|
 | Owen Reyhan Martua Pasaribu | 18225081 | F00, F04, F08, F09, B05 |
@@ -61,22 +93,23 @@ Class baru diletakkan di package yang sesuai dengan domainnya.
 | Ihsan Fadhlih Akbar | 18225021 | F02, F03, F06, B02, BXX |
 | Gregory Natio Mateus Sihombing | 18225009 | F05, B01 |
 
-## Daftar Fitur dan Status
+## Daftar fitur dan status
+
 | Kode | Fitur | Status |
 |---|---|---|
-| F00 | Inisialisasi Permainan | Belum dikerjakan |
-| F01 | Player | Belum dikerjakan |
-| F02 | Bomb | Belum dikerjakan |
-| F03 | Explosion | Belum dikerjakan |
-| F04 | Block | Belum dikerjakan |
-| F05 | Enemy (Normal & Leviathan) | Belum dikerjakan |
-| F06 | Power-Up | Belum dikerjakan |
-| F07 | Map Blue Resort | Belum dikerjakan |
-| F08 | Score | Belum dikerjakan |
-| F09 | Game Flow | Belum dikerjakan |
-| B01 | GUI | Belum dikerjakan |
-| B02 | Bomb Kick | Belum dikerjakan |
-| B03 | Map Maker | Belum dikerjakan |
-| B04 | Local Multiplayer | Belum dikerjakan |
-| B05 | Design Pattern | Belum dikerjakan |
-| BXX | Kreativitas | Belum dikerjakan |
+| F00 | Inisialisasi Permainan | Selesai |
+| F01 | Player | Selesai |
+| F02 | Bomb | Selesai |
+| F03 | Explosion | Selesai |
+| F04 | Block | Selesai |
+| F05 | Enemy (Normal dan Leviathan) | Selesai |
+| F06 | Power-Up | Selesai |
+| F07 | Map Blue Resort | Selesai |
+| F08 | Score | Selesai |
+| F09 | Game Flow | Selesai |
+| B01 | GUI | Selesai |
+| B02 | Bomb Kick | Selesai |
+| B03 | Map Maker | Selesai |
+| B04 | Local Multiplayer | Selesai |
+| B05 | Design Pattern | Selesai |
+| BXX | Kreativitas: Power-Up Shield | Selesai |
