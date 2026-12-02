@@ -8,3 +8,6 @@ run:
 
 clean:
 	./gradlew clean
+
+run-gui:
+	./gradlew run --console=plain -q --args=gui

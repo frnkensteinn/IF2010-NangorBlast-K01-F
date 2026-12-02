@@ -10,6 +10,7 @@ import nangorblast.model.block.IndestructibleBlock;
 import nangorblast.model.block.ReinforcedBlock;
 import nangorblast.model.enemy.BossEnemy;
 import nangorblast.model.enemy.Enemy;
+import nangorblast.model.enemy.NormalEnemy;
 import nangorblast.model.powerup.PowerUp;
 import nangorblast.model.powerup.PowerUpTile;
 import nangorblast.model.powerup.PowerUpType;
@@ -71,7 +72,7 @@ public abstract class LevelFactory {
     public Enemy createEnemy(char symbol, Position pos) {
         switch (symbol) {
             case 'E':
-                return new Enemy(pos);
+                return new NormalEnemy(pos);
 
             case 'B':
                 return createBoss(pos);
