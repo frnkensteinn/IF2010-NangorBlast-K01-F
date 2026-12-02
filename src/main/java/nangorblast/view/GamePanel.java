@@ -8,7 +8,6 @@ import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JPanel;
@@ -61,7 +60,6 @@ public class GamePanel extends JPanel {
         refreshTimer.start();
     }
 
-    @SuppressWarnings("unchecked")
     public void syncFromGame() {
         try {
             Game game = Game.getInstance();
@@ -112,10 +110,7 @@ public class GamePanel extends JPanel {
             if (exps != null) {
                 for (Explosion exp : exps) {
                     if (exp == null || !exp.isActive()) continue;
-                    List<Position> tiles = extractAffectedTiles(exp);
-                    if (tiles != null) {
-                        expPositions.addAll(tiles);
-                    }
+                    expPositions.addAll(computeExplosionTiles(exp));
                 }
             }
             this.activeExplosions = expPositions;
@@ -123,21 +118,11 @@ public class GamePanel extends JPanel {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private List<Position> extractAffectedTiles(Explosion exp) {
-        try {
-            Method m = exp.getClass().getMethod("getAffectedTiles");
-            Object res = m.invoke(exp);
-            if (res instanceof List) {
-                return (List<Position>) res;
-            }
-        } catch (Exception ignored) {
-        }
-
-        List<Position> fallback = new ArrayList<>();
+    private List<Position> computeExplosionTiles(Explosion exp) {
+        List<Position> tiles = new ArrayList<>();
         Position center = exp.getPosition();
-        if (center == null) return fallback;
-        fallback.add(center);
+        if (center == null) return tiles;
+        tiles.add(center);
 
         int range = exp.getBlastRange();
         int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -148,11 +133,11 @@ public class GamePanel extends JPanel {
                 if (ny < 0 || ny >= mapGrid.length || nx < 0 || nx >= mapGrid[0].length) break;
                 char tile = mapGrid[ny][nx];
                 if (tile == '#' || tile == 'R' || tile == 'G') break;
-                fallback.add(new Position(nx, ny));
+                tiles.add(new Position(nx, ny));
                 if (tile == 'D') break;
             }
         }
-        return fallback;
+        return tiles;
     }
 
     private void initDefaultBlueResortMap() {

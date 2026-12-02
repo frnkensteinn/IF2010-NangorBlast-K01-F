@@ -19,7 +19,7 @@ public class NormalEnemy extends Enemy {
     private EnemyBehavior behavior;
     private List<Position> patrolPath;
     private int currentPathIndex;
-    private int detectionRange = 5;
+    private int detectionRange = 3;
     private double moveTimer = 0.0;
 
     public NormalEnemy(Position position) {
@@ -63,8 +63,19 @@ public class NormalEnemy extends Enemy {
             this.behavior = EnemyBehavior.PATROL;
             patrolPath.add(new Position(1, 8));
             patrolPath.add(new Position(5, 8));
-        } else if ((x == 6 && y == 7) || (x == 12 && y == 8)) {
+        } else if (x == 6 && y == 7) {
             this.behavior = EnemyBehavior.CHASE;
+            patrolPath.add(new Position(6, 7));
+            patrolPath.add(new Position(5, 7));
+            patrolPath.add(new Position(5, 5));
+            patrolPath.add(new Position(7, 5));
+            patrolPath.add(new Position(7, 7));
+        } else if (x == 12 && y == 8) {
+            this.behavior = EnemyBehavior.CHASE;
+            patrolPath.add(new Position(12, 8));
+            patrolPath.add(new Position(9, 8));
+            patrolPath.add(new Position(9, 7));
+            patrolPath.add(new Position(12, 7));
         } else {
             this.behavior = EnemyBehavior.PATROL;
             patrolPath.add(pos);

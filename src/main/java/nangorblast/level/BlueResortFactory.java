@@ -4,6 +4,7 @@ package nangorblast.level;
 
 import nangorblast.model.Position;
 import nangorblast.model.enemy.BossEnemy;
+import nangorblast.model.enemy.Leviathan;
 
 public class BlueResortFactory extends LevelFactory {
 
@@ -19,7 +20,7 @@ public class BlueResortFactory extends LevelFactory {
 
     // Membuat boss Blue Resort. Nanti diganti Leviathan kalau F05 sudah selesai.
     protected BossEnemy createBoss(Position pos) {
-        return new BossEnemy(pos);
+        return new Leviathan(pos);
     }
 
     // Mengembalikan nama map.
