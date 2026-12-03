@@ -137,6 +137,9 @@ public class TerminalUI {
                     + (player.isInvulnerable() ? " | INVULNERABLE" : "")
                     + (player.isShielded() ? " | SHIELD" : "")
             );
+
+            // F02.3: jenis bomb yang sedang dipilih, baris sendiri supaya tidak terpotong
+            graphics.putString(startX, statusY++, "   Bomb: " + player.getSelectedBombType());
         }
 
         // Timer, score, dan state.
