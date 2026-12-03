@@ -47,5 +47,6 @@ public class Enemy {
     public void update(double deltaTime, GameMap map, List<Player> players) {
     }
 
-    public char getSymbol() { return 'e'; }
+    public char getSymbol() {
+    return 'E';
 }

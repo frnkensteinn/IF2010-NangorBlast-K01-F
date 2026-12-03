@@ -74,7 +74,8 @@ public class GamePanel extends JPanel {
                 }
                 for (int r = 0; r < h; r++) {
                     for (int c = 0; c < w; c++) {
-                        char sym = map.getSymbolAt(new Position(c, r));
+                        Position p = new Position(c, r);
+                        char sym = (map.getTile(p) != null) ? map.getTile(p).getSymbol() : '.';
                         mapGrid[r][c] = (sym == 'P' || sym == 'E' || sym == 'B') ? '.' : sym;
                     }
                 }
@@ -109,35 +110,14 @@ public class GamePanel extends JPanel {
             List<Position> expPositions = new ArrayList<>();
             if (exps != null) {
                 for (Explosion exp : exps) {
-                    if (exp == null || !exp.isActive()) continue;
-                    expPositions.addAll(computeExplosionTiles(exp));
+                    if (exp != null && exp.isActive() && exp.getAffectedTiles() != null) {
+                        expPositions.addAll(exp.getAffectedTiles());
+                    }
                 }
             }
             this.activeExplosions = expPositions;
         } catch (Exception ignored) {
         }
-    }
-
-    private List<Position> computeExplosionTiles(Explosion exp) {
-        List<Position> tiles = new ArrayList<>();
-        Position center = exp.getPosition();
-        if (center == null) return tiles;
-        tiles.add(center);
-
-        int range = exp.getBlastRange();
-        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        for (int[] d : dirs) {
-            for (int i = 1; i <= range; i++) {
-                int nx = center.getX() + d[0] * i;
-                int ny = center.getY() + d[1] * i;
-                if (ny < 0 || ny >= mapGrid.length || nx < 0 || nx >= mapGrid[0].length) break;
-                char tile = mapGrid[ny][nx];
-                if (tile == '#' || tile == 'R' || tile == 'G') break;
-                tiles.add(new Position(nx, ny));
-                if (tile == 'D') break;
-            }
-        }
-        return tiles;
     }
 
     private void initDefaultBlueResortMap() {
