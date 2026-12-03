@@ -15,6 +15,7 @@ import nangorblast.game.MultiplayerSession;
 import nangorblast.model.Position;
 import nangorblast.model.bomb.Bomb;
 import nangorblast.model.enemy.Enemy;
+import nangorblast.model.enemy.BossEnemy;
 import nangorblast.model.explosion.Explosion;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.player.Player;
@@ -83,6 +84,21 @@ public class TerminalUI {
                     }
                 }
 
+                // F05.3.1: indikator warning dan serangan Boss.
+                for (Enemy enemy : Game.getInstance().getEnemies()) {
+                    if (enemy instanceof BossEnemy) {
+                        BossEnemy boss = (BossEnemy) enemy;
+
+                        if (boss.getWarningTiles().contains(pos)) {
+                            symbol = '!';
+                        }
+
+                        if (boss.getActiveAttackTiles().contains(pos)) {
+                            symbol = '~';
+                        }
+                    }
+                }
+
                 // Menggambar Enemy.
                 for (Enemy enemy : Game.getInstance().getEnemies()) {
                     if (!enemy.isDefeated() && enemy.getPosition().equals(pos)) {
@@ -138,7 +154,7 @@ public class TerminalUI {
                     + (player.isShielded() ? " | SHIELD" : "")
             );
 
-            // F02.3: jenis bomb yang sedang dipilih, baris sendiri supaya tidak terpotong
+            // F02.3: jenis bomb yang sedang dipilih.
             graphics.putString(startX, statusY++, "   Bomb: " + player.getSelectedBombType());
         }
 
@@ -251,6 +267,14 @@ public class TerminalUI {
 
             case 'Q':
                 color = TextColor.ANSI.YELLOW_BRIGHT;
+                break;
+
+            case '!':
+                color = TextColor.ANSI.YELLOW_BRIGHT;
+                break;
+
+            case '~':
+                color = TextColor.ANSI.RED_BRIGHT;
                 break;
 
             default:
