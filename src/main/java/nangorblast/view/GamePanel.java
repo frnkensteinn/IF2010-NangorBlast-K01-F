@@ -64,6 +64,40 @@ public class GamePanel extends JPanel {
         }
     }
 
+    private static class FloatingPopup {
+        double x;
+        double y;
+        final String text;
+        final Color color;
+        double elapsed;
+        final double duration;
+
+        FloatingPopup(double x, double y, String text, Color color) {
+            this.x = x;
+            this.y = y;
+            this.text = text;
+            this.color = color;
+            this.elapsed = 0.0;
+            this.duration = 0.85;
+        }
+    }
+
+    private static class AmbientBubble {
+        double x;
+        double y;
+        double speedY;
+        double wobblePhase;
+        int size;
+
+        AmbientBubble(double x, double y, double speedY, double wobblePhase, int size) {
+            this.x = x;
+            this.y = y;
+            this.speedY = speedY;
+            this.wobblePhase = wobblePhase;
+            this.size = size;
+        }
+    }
+
     private static class VisualExplosion {
         final Position center;
         final List<Position> tiles;
@@ -86,9 +120,9 @@ public class GamePanel extends JPanel {
                 new Color(244, 63, 94),
                 new Color(255, 255, 255)
             };
-            for (int i = 0; i < 18; i++) {
-                double angle = (Math.PI * 2.0 * i) / 18.0;
-                double speed = 50.0 + (i % 4) * 34.0;
+            for (int i = 0; i < 22; i++) {
+                double angle = (Math.PI * 2.0 * i) / 22.0;
+                double speed = 48.0 + (i % 4) * 36.0;
                 debris.add(new PixelDebris(
                         cx,
                         cy,
@@ -112,7 +146,10 @@ public class GamePanel extends JPanel {
     private int player2Y = -1;
     private int lives = 3;
     private int maxLives = 3;
+    private int p2Lives = -1;
+    private int p2MaxLives = 0;
     private int score = 0;
+    private int lastTrackedScore = 0;
     private int highScore = 0;
     private int stage = 1;
     private int remainingTime = 300;
@@ -120,6 +157,12 @@ public class GamePanel extends JPanel {
     private String lastAnnouncedBomb = "NORMAL";
     private double bombSwitchBannerTimer = 0.0;
     private int currentBlastRange = 2;
+
+    private String p2SelectedBombType = "NORMAL";
+    private String p2LastAnnouncedBomb = "NORMAL";
+    private double p2BombSwitchBannerTimer = 0.0;
+    private int p2BlastRange = 2;
+
     private boolean paused = false;
     private boolean won = false;
     private boolean lost = false;
@@ -142,10 +185,15 @@ public class GamePanel extends JPanel {
     private final Map<Integer, Double> enemyRenderX = new HashMap<>();
     private final Map<Integer, Double> enemyRenderY = new HashMap<>();
 
+    private final Map<String, Boolean> switchToggledStates = new HashMap<>();
+    private final Set<String> switchOccupiedKeys = new HashSet<>();
+
     private final Map<String, BombType> trackedBombTypes = new HashMap<>();
     private final Map<String, Integer> trackedBombRanges = new HashMap<>();
     private final Set<String> activeExplosionKeys = new HashSet<>();
     private final List<VisualExplosion> visualExplosions = new ArrayList<>();
+    private final List<FloatingPopup> floatingPopups = new ArrayList<>();
+    private final List<AmbientBubble> ambientBubbles = new ArrayList<>();
 
     private List<Player> playersList = new ArrayList<>();
     private List<Enemy> enemies = new ArrayList<>();
@@ -159,8 +207,22 @@ public class GamePanel extends JPanel {
         setBackground(new Color(10, 20, 44));
         setFocusable(true);
         initDefaultBlueResortMap();
+        initAmbientBubbles();
         registerOverlayListeners();
         startRenderLoop();
+    }
+
+    private void initAmbientBubbles() {
+        ambientBubbles.clear();
+        int mapW = 14 * tileSize;
+        int mapH = 10 * tileSize;
+        for (int i = 0; i < 16; i++) {
+            double bx = 40 + ((i * 89) % (mapW - 80));
+            double by = 40 + ((i * 67) % (mapH - 80));
+            double spd = 14.0 + (i % 4) * 5.0;
+            int sz = (i % 3 == 0) ? 4 : 2;
+            ambientBubbles.add(new AmbientBubble(bx, by, spd, i * 0.9, sz));
+        }
     }
 
     private void registerOverlayListeners() {
@@ -324,12 +386,19 @@ public class GamePanel extends JPanel {
         enemyAnims.clear();
         enemyRenderX.clear();
         enemyRenderY.clear();
+        switchToggledStates.clear();
+        switchOccupiedKeys.clear();
         trackedBombTypes.clear();
         trackedBombRanges.clear();
         activeExplosionKeys.clear();
         visualExplosions.clear();
+        floatingPopups.clear();
+        lastTrackedScore = 0;
+        p2Lives = -1;
+        p2MaxLives = 0;
         screenShakeTimer = 0.0;
         bombSwitchBannerTimer = 0.0;
+        p2BombSwitchBannerTimer = 0.0;
         overlaySelectedIndex = 0;
     }
 
@@ -348,15 +417,18 @@ public class GamePanel extends JPanel {
             if (bombSwitchBannerTimer > 0.0) {
                 bombSwitchBannerTimer = Math.max(0.0, bombSwitchBannerTimer - dt);
             }
+            if (p2BombSwitchBannerTimer > 0.0) {
+                p2BombSwitchBannerTimer = Math.max(0.0, p2BombSwitchBannerTimer - dt);
+            }
 
             syncFromGame(dt);
-            updateVisualExplosions(dt);
+            updateVisualEffects(dt);
             repaint();
         });
         refreshTimer.start();
     }
 
-    private void updateVisualExplosions(double dt) {
+    private void updateVisualEffects(double dt) {
         Iterator<VisualExplosion> it = visualExplosions.iterator();
         while (it.hasNext()) {
             VisualExplosion ve = it.next();
@@ -369,6 +441,24 @@ public class GamePanel extends JPanel {
             }
             if (ve.elapsed >= ve.duration) {
                 it.remove();
+            }
+        }
+
+        Iterator<FloatingPopup> pit = floatingPopups.iterator();
+        while (pit.hasNext()) {
+            FloatingPopup fp = pit.next();
+            fp.elapsed += dt;
+            fp.y -= 28.0 * dt;
+            if (fp.elapsed >= fp.duration) {
+                pit.remove();
+            }
+        }
+
+        int mapH = (mapGrid != null ? mapGrid.length : 10) * tileSize;
+        for (AmbientBubble ab : ambientBubbles) {
+            ab.y -= ab.speedY * dt;
+            if (ab.y < 24) {
+                ab.y = mapH - 24;
             }
         }
     }
@@ -401,12 +491,23 @@ public class GamePanel extends JPanel {
             List<Player> players = game.getPlayers();
             this.playersList = (players != null) ? new ArrayList<>(players) : new ArrayList<>();
             boolean anyAlive = false;
+            Set<String> currentOccupiedSwitches = new HashSet<>();
 
             for (int i = 0; i < this.playersList.size(); i++) {
                 Player p = this.playersList.get(i);
                 if (p == null || p.getPosition() == null) continue;
                 if (p.getLives() > 0) {
                     anyAlive = true;
+                    int tx = p.getPosition().getX();
+                    int ty = p.getPosition().getY();
+                    if (mapGrid != null && ty >= 0 && ty < mapGrid.length && tx >= 0 && tx < mapGrid[0].length && mapGrid[ty][tx] == 'S') {
+                        String sKey = tx + "," + ty;
+                        currentOccupiedSwitches.add(sKey);
+                        if (!switchOccupiedKeys.contains(sKey)) {
+                            boolean curState = switchToggledStates.getOrDefault(sKey, false);
+                            switchToggledStates.put(sKey, !curState);
+                        }
+                    }
                 }
 
                 double targetX = p.getPosition().getX() * tileSize;
@@ -435,9 +536,13 @@ public class GamePanel extends JPanel {
                 Integer prevLives = playerLastLives.put(i, curLives);
                 if (prevLives != null && curLives < prevLives) {
                     anim.triggerHurt();
+                    floatingPopups.add(new FloatingPopup(rx + tileSize / 2.0, ry - 4, "-1 HP", new Color(244, 63, 94)));
                 }
                 anim.update(dt, dx, dy);
             }
+
+            switchOccupiedKeys.clear();
+            switchOccupiedKeys.addAll(currentOccupiedSwitches);
 
             if (!this.playersList.isEmpty()) {
                 Player p1 = this.playersList.get(0);
@@ -457,11 +562,25 @@ public class GamePanel extends JPanel {
                     }
                 }
                 if (this.playersList.size() > 1 && this.playersList.get(1) != null && this.playersList.get(1).getPosition() != null) {
-                    this.player2X = this.playersList.get(1).getPosition().getX();
-                    this.player2Y = this.playersList.get(1).getPosition().getY();
+                    Player p2 = this.playersList.get(1);
+                    this.player2X = p2.getPosition().getX();
+                    this.player2Y = p2.getPosition().getY();
+                    this.p2Lives = p2.getLives();
+                    this.p2MaxLives = Math.max(this.p2MaxLives, Math.max(3, this.p2Lives));
+                    if (p2.getSelectedBombType() != null) {
+                        String newP2Type = p2.getSelectedBombType().name();
+                        this.p2SelectedBombType = newP2Type;
+                        this.p2BlastRange = (p2.getSelectedBombType() == BombType.PUMPED) ? 4 : 2;
+                        if (!newP2Type.equals(this.p2LastAnnouncedBomb)) {
+                            this.p2LastAnnouncedBomb = newP2Type;
+                            this.p2BombSwitchBannerTimer = 1.4;
+                        }
+                    }
                 } else {
                     this.player2X = -1;
                     this.player2Y = -1;
+                    this.p2Lives = -1;
+                    this.p2MaxLives = 0;
                 }
                 if (!anyAlive && !this.lost) {
                     this.lost = true;
@@ -469,10 +588,19 @@ public class GamePanel extends JPanel {
                 }
             }
 
-            this.score = game.getScore();
+            int newScore = game.getScore();
+            if (newScore > this.lastTrackedScore && this.lastTrackedScore >= 0) {
+                int delta = newScore - this.lastTrackedScore;
+                double px = playerRenderX.getOrDefault(0, (double) playerX * tileSize) + tileSize / 2.0;
+                double py = playerRenderY.getOrDefault(0, (double) playerY * tileSize) - 6;
+                floatingPopups.add(new FloatingPopup(px, py, "+" + delta, new Color(250, 204, 21)));
+            }
+            this.score = newScore;
+            this.lastTrackedScore = newScore;
             if (this.score > this.highScore) {
                 this.highScore = this.score;
             }
+
             this.remainingTime = game.getTimer();
             if (this.remainingTime <= 0 && !this.won && !this.lost) {
                 this.lost = true;
@@ -566,6 +694,12 @@ public class GamePanel extends JPanel {
                 enemyRenderY.put(i, ry);
 
                 EntityAnimationState anim = enemyAnims.computeIfAbsent(i, k -> new EntityAnimationState());
+                if (en instanceof BossEnemy) {
+                    BossEnemy boss = (BossEnemy) en;
+                    if (!boss.getWarningTiles().isEmpty() || !boss.getActiveAttackTiles().isEmpty()) {
+                        anim.triggerPlaceBomb();
+                    }
+                }
                 anim.update(dt, dx, dy);
             }
 
@@ -690,10 +824,14 @@ public class GamePanel extends JPanel {
                 highScore,
                 lives,
                 maxLives,
+                p2Lives,
+                p2MaxLives,
                 stage,
                 remainingTime,
                 selectedBombType,
                 currentBlastRange,
+                p2SelectedBombType,
+                p2BlastRange,
                 uiTimeSec
         );
 
@@ -711,8 +849,10 @@ public class GamePanel extends JPanel {
 
         g2d.translate(shakeX, shakeY);
         drawMap(g2d);
+        drawAmbientBubbles(g2d);
         drawEntities(g2d);
         drawVisualExplosions(g2d);
+        drawFloatingPopups(g2d);
         g2d.translate(-shakeX, -shakeY);
 
         drawBossBar(g2d);
@@ -756,6 +896,7 @@ public class GamePanel extends JPanel {
 
     private void drawMap(Graphics2D g) {
         int tileFrame = ((int) (uiTimeSec * 5)) % 4;
+        int itemFrame = ((int) (uiTimeSec * 8)) % 6;
 
         for (int row = 0; row < mapGrid.length; row++) {
             for (int col = 0; col < mapGrid[row].length; col++) {
@@ -763,15 +904,43 @@ public class GamePanel extends JPanel {
                 int px = col * tileSize;
                 int py = row * tileSize;
 
-                BufferedImage tileImg = Sprite128Renderer.getTileSprite(tile, tileFrame);
-                g.drawImage(tileImg, px, py, tileSize, tileSize, null);
+                if (tile == 'S') {
+                    boolean active = switchToggledStates.getOrDefault(col + "," + row, false);
+                    BufferedImage swImg = Sprite128Renderer.getSwitchPlankSprite(active, tileFrame);
+                    g.drawImage(swImg, px, py, tileSize, tileSize, null);
+                } else {
+                    BufferedImage tileImg = Sprite128Renderer.getTileSprite(tile, tileFrame);
+                    g.drawImage(tileImg, px, py, tileSize, tileSize, null);
+                }
 
-                if (tile == 'X') {
-                    PixelFontRenderer.drawCenteredText(g, "EXIT", px + tileSize / 2, py + tileSize / 2 - 3, 1, Color.WHITE, new Color(8, 14, 28));
-                } else if (tile == '+' || tile == 'f' || tile == 's' || tile == 'r' || tile == 'h' || tile == 'k') {
+                if (row > 0 && isFloorLikeTile(tile)) {
+                    char above = mapGrid[row - 1][col];
+                    if (above == '#' || above == 'D' || above == 'R') {
+                        g.setColor(new Color(6, 14, 32, 95));
+                        g.fillRect(px, py, tileSize, 8);
+                    }
+                }
+
+                if (tile == 'r') {
+                    BufferedImage rmImg = Sprite128Renderer.getRemoteCollectibleSprite(itemFrame);
+                    g.drawImage(rmImg, px, py, tileSize, tileSize, null);
+                } else if (tile == '+' || tile == 'f' || tile == 's' || tile == 'h' || tile == 'k') {
                     drawPowerUpBadge(g, px, py, tile);
                 }
             }
+        }
+    }
+
+    private boolean isFloorLikeTile(char t) {
+        return t == '.' || t == 'W' || t == 'S' || t == 'X' || t == '+' || t == 'f' || t == 's' || t == 'r' || t == 'h' || t == 'k';
+    }
+
+    private void drawAmbientBubbles(Graphics2D g) {
+        for (AmbientBubble ab : ambientBubbles) {
+            int bx = (int) Math.round(ab.x + Math.sin(uiTimeSec * 2.4 + ab.wobblePhase) * 6.0);
+            int by = (int) Math.round(ab.y);
+            g.setColor(new Color(186, 230, 253, 85));
+            g.fillRect(bx, by, ab.size, ab.size);
         }
     }
 
@@ -782,7 +951,6 @@ public class GamePanel extends JPanel {
             case '+': fill = new Color(14, 165, 233); text = "+B"; break;
             case 'f': fill = new Color(244, 63, 94); text = "F+"; break;
             case 's': fill = new Color(250, 204, 21); text = "S+"; break;
-            case 'r': fill = new Color(168, 85, 247); text = "RM"; break;
             case 'h': fill = new Color(236, 72, 153); text = "HP"; break;
             case 'k': fill = new Color(16, 185, 129); text = "SH"; break;
             default: return;
@@ -803,6 +971,13 @@ public class GamePanel extends JPanel {
             int bx = bomb.getPosition().getX() * tileSize;
             int by = bomb.getPosition().getY() * tileSize;
             BombType bombType = (bomb.getType() != null) ? bomb.getType() : BombType.NORMAL;
+
+            int pulsePad = ((int) (uiTimeSec * 10) % 2 == 0) ? 4 : 7;
+            Color ringColor = (bombType == BombType.PUMPED)
+                    ? new Color(168, 85, 247, 175)
+                    : (bombType == BombType.REMOTE ? new Color(244, 63, 94, 185) : new Color(56, 189, 248, 160));
+            g.setColor(ringColor);
+            g.drawRect(bx + pulsePad, by + pulsePad, tileSize - pulsePad * 2, tileSize - pulsePad * 2);
 
             BufferedImage bombSprite = Sprite128Renderer.getBombSprite(bombType, bombFrame);
             int bSize = (bombType == BombType.PUMPED) ? (int) (tileSize * 1.22) : (int) (tileSize * 1.10);
@@ -890,15 +1065,23 @@ public class GamePanel extends JPanel {
                 actors.add(new RenderActor(ry + tileSize, () -> {
                     int px = (int) Math.round(rx);
                     int py = (int) Math.round(ry);
+
+                    Color floorMarker = (pIdx == 0) ? new Color(56, 189, 248, 120) : new Color(16, 185, 129, 120);
+                    g.setColor(floorMarker);
+                    g.drawRect(px + 6, py + 6, tileSize - 12, tileSize - 12);
+
                     BufferedImage pSprite = anim.getSprite(pType);
                     g.drawImage(pSprite, px + xOffset, py + yOffset, spriteDrawSize, spriteDrawSize, null);
 
-                    if (pIdx == 0 && bombSwitchBannerTimer > 0.0) {
-                        Color tagCol = "PUMPED".equals(selectedBombType) ? new Color(168, 85, 247)
-                                : ("REMOTE".equals(selectedBombType) ? new Color(244, 63, 94) : new Color(56, 189, 248));
+                    boolean showBanner = (pIdx == 0 && bombSwitchBannerTimer > 0.0)
+                            || (pIdx == 1 && p2BombSwitchBannerTimer > 0.0);
+                    if (showBanner) {
+                        String bName = (pIdx == 0) ? selectedBombType : p2SelectedBombType;
+                        Color tagCol = "PUMPED".equals(bName) ? new Color(168, 85, 247)
+                                : ("REMOTE".equals(bName) ? new Color(244, 63, 94) : new Color(56, 189, 248));
                         PixelFontRenderer.drawCenteredText(
                                 g,
-                                selectedBombType,
+                                bName,
                                 px + tileSize / 2,
                                 py + yOffset - 10,
                                 1,
@@ -906,7 +1089,9 @@ public class GamePanel extends JPanel {
                                 new Color(8, 14, 28)
                         );
                     } else if (playersList.size() > 1) {
-                        String tag = "P" + (pIdx + 1);
+                        String bName = (pIdx == 0) ? selectedBombType : p2SelectedBombType;
+                        String shortB = bName.length() > 3 ? bName.substring(0, 3) : bName;
+                        String tag = "P" + (pIdx + 1) + ":" + shortB;
                         PixelFontRenderer.drawCenteredText(
                                 g,
                                 tag,
@@ -973,6 +1158,16 @@ public class GamePanel extends JPanel {
                 g.setColor(new Color(sp.color.getRed(), sp.color.getGreen(), sp.color.getBlue(), pAlpha));
                 g.fillRect((int) Math.round(sp.x) - sp.size / 2, (int) Math.round(sp.y) - sp.size / 2, sp.size, sp.size);
             }
+        }
+    }
+
+    private void drawFloatingPopups(Graphics2D g) {
+        for (FloatingPopup fp : floatingPopups) {
+            double fade = Math.max(0.0, 1.0 - (fp.elapsed / fp.duration));
+            int alpha = Math.max(0, Math.min(255, (int) (255 * fade)));
+            Color c = new Color(fp.color.getRed(), fp.color.getGreen(), fp.color.getBlue(), alpha);
+            Color sh = new Color(8, 14, 28, alpha);
+            PixelFontRenderer.drawCenteredText(g, fp.text, (int) Math.round(fp.x), (int) Math.round(fp.y), 2, c, sh);
         }
     }
 

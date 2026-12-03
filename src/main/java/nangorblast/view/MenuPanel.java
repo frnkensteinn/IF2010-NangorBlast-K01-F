@@ -9,6 +9,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.awt.Polygon;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.KeyAdapter;
@@ -217,7 +218,9 @@ public class MenuPanel extends JPanel {
         g2.fillRect(0, (int) (h * 0.60), w, (int) (h * 0.25));
 
         drawPixelSunAndClouds(g2, w);
+        drawResortLighthouse(g2, w, h);
         drawPixelResortShoreline(g2, w, h);
+        drawPixelPalmTrees(g2, w, h);
         drawResortShowcase(g2, w, h);
         drawResortTitleCard(g2, w, 24);
 
@@ -274,6 +277,67 @@ public class MenuPanel extends JPanel {
             g2.fillRect(cx, cy + 8, cw, 12);
             g2.fillRect(cx + 10, cy, cw - 20, 12);
         }
+
+        // Burung camar pixel terbang melintas
+        int gx = (int) ((timeSec * 38) % (w + 120)) - 60;
+        int gy = 112 + (int) Math.round(Math.sin(timeSec * 5.0) * 6.0);
+        int wing = ((int) (timeSec * 8) % 2 == 0) ? -3 : 3;
+        g2.setColor(Color.WHITE);
+        g2.fillRect(gx - 6, gy + wing, 5, 2);
+        g2.fillRect(gx - 1, gy, 4, 2);
+        g2.fillRect(gx + 3, gy + wing, 5, 2);
+    }
+
+    private void drawResortLighthouse(Graphics2D g2, int w, int h) {
+        int lx = 64;
+        int baseY = h - 118;
+
+        // Sorot cahaya mercusuar berputar
+        int beamSpread = (int) Math.round(Math.sin(timeSec * 2.2) * 40);
+        Polygon beam = new Polygon(
+                new int[]{lx + 12, lx + 170, lx + 170},
+                new int[]{baseY - 76, baseY - 115 + beamSpread, baseY - 45 + beamSpread},
+                3
+        );
+        g2.setColor(new Color(250, 204, 21, 45));
+        g2.fillPolygon(beam);
+
+        // Menara mercusuar merah-putih
+        g2.setColor(OUTLINE);
+        g2.fillRect(lx - 2, baseY - 82, 28, 82);
+        g2.setColor(Color.WHITE);
+        g2.fillRect(lx, baseY - 80, 24, 80);
+        g2.setColor(CORAL_RED);
+        g2.fillRect(lx, baseY - 64, 24, 16);
+        g2.fillRect(lx, baseY - 32, 24, 16);
+        g2.setColor(SUN_GOLD);
+        g2.fillRect(lx + 4, baseY - 88, 16, 10);
+        g2.setColor(CORAL_RED);
+        g2.fillRect(lx + 2, baseY - 94, 20, 6);
+    }
+
+    private void drawPixelPalmTrees(Graphics2D g2, int w, int h) {
+        int sandY = h - 84;
+        int sway = (int) Math.round(Math.sin(timeSec * 2.5) * 3.0);
+
+        // Pohon kelapa kanan
+        int tx = w - 68;
+        g2.setColor(OUTLINE);
+        g2.fillRect(tx - 2, sandY - 92, 16, 92);
+        g2.setColor(new Color(146, 64, 14));
+        g2.fillRect(tx, sandY - 90, 12, 90);
+        g2.setColor(new Color(180, 83, 9));
+        g2.fillRect(tx + 2, sandY - 90, 4, 90);
+
+        int topX = tx + 6 + sway;
+        int topY = sandY - 92;
+        g2.setColor(LAGOON_DARK);
+        g2.fillRect(topX - 42, topY + 2, 38, 10);
+        g2.fillRect(topX + 4, topY + 2, 38, 10);
+        g2.setColor(LAGOON_GREEN);
+        g2.fillRect(topX - 36, topY - 6, 34, 10);
+        g2.fillRect(topX + 2, topY - 6, 34, 10);
+        g2.fillRect(topX - 16, topY - 14, 32, 10);
     }
 
     private void drawPixelResortShoreline(Graphics2D g2, int w, int h) {

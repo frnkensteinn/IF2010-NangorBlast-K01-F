@@ -2,19 +2,15 @@ package nangorblast.view;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.util.HashMap;
 import java.util.Map;
 
 public class PixelFontRenderer {
 
-    private static final int GLYPH_W = 5;
-    private static final int GLYPH_H = 7;
-    private static final int LETTER_SPACING = 1;
-    private static final Map<Character, String[]> FONT_MAP = new HashMap<>();
+    private static final Map<Character, String[]> GLYPHS = new HashMap<>();
 
     static {
-        FONT_MAP.put('A', new String[]{
+        GLYPHS.put('A', new String[]{
             ".###.",
             "#...#",
             "#...#",
@@ -23,7 +19,7 @@ public class PixelFontRenderer {
             "#...#",
             "#...#"
         });
-        FONT_MAP.put('B', new String[]{
+        GLYPHS.put('B', new String[]{
             "####.",
             "#...#",
             "#...#",
@@ -32,7 +28,7 @@ public class PixelFontRenderer {
             "#...#",
             "####."
         });
-        FONT_MAP.put('C', new String[]{
+        GLYPHS.put('C', new String[]{
             ".###.",
             "#...#",
             "#....",
@@ -41,7 +37,7 @@ public class PixelFontRenderer {
             "#...#",
             ".###."
         });
-        FONT_MAP.put('D', new String[]{
+        GLYPHS.put('D', new String[]{
             "####.",
             "#...#",
             "#...#",
@@ -50,7 +46,7 @@ public class PixelFontRenderer {
             "#...#",
             "####."
         });
-        FONT_MAP.put('E', new String[]{
+        GLYPHS.put('E', new String[]{
             "#####",
             "#....",
             "#....",
@@ -59,7 +55,7 @@ public class PixelFontRenderer {
             "#....",
             "#####"
         });
-        FONT_MAP.put('F', new String[]{
+        GLYPHS.put('F', new String[]{
             "#####",
             "#....",
             "#....",
@@ -68,16 +64,16 @@ public class PixelFontRenderer {
             "#....",
             "#...."
         });
-        FONT_MAP.put('G', new String[]{
+        GLYPHS.put('G', new String[]{
             ".###.",
             "#...#",
             "#....",
-            "#..##",
+            "#.###",
             "#...#",
             "#...#",
             ".####"
         });
-        FONT_MAP.put('H', new String[]{
+        GLYPHS.put('H', new String[]{
             "#...#",
             "#...#",
             "#...#",
@@ -86,16 +82,16 @@ public class PixelFontRenderer {
             "#...#",
             "#...#"
         });
-        FONT_MAP.put('I', new String[]{
-            ".###.",
+        GLYPHS.put('I', new String[]{
+            "#####",
             "..#..",
             "..#..",
             "..#..",
             "..#..",
             "..#..",
-            ".###."
+            "#####"
         });
-        FONT_MAP.put('J', new String[]{
+        GLYPHS.put('J', new String[]{
             "..###",
             "...#.",
             "...#.",
@@ -104,7 +100,7 @@ public class PixelFontRenderer {
             "#..#.",
             ".##.."
         });
-        FONT_MAP.put('K', new String[]{
+        GLYPHS.put('K', new String[]{
             "#...#",
             "#..#.",
             "#.#..",
@@ -113,7 +109,7 @@ public class PixelFontRenderer {
             "#..#.",
             "#...#"
         });
-        FONT_MAP.put('L', new String[]{
+        GLYPHS.put('L', new String[]{
             "#....",
             "#....",
             "#....",
@@ -122,16 +118,16 @@ public class PixelFontRenderer {
             "#....",
             "#####"
         });
-        FONT_MAP.put('M', new String[]{
+        GLYPHS.put('M', new String[]{
             "#...#",
             "##.##",
             "#.#.#",
-            "#...#",
+            "#.#.#",
             "#...#",
             "#...#",
             "#...#"
         });
-        FONT_MAP.put('N', new String[]{
+        GLYPHS.put('N', new String[]{
             "#...#",
             "##..#",
             "#.#.#",
@@ -140,7 +136,7 @@ public class PixelFontRenderer {
             "#...#",
             "#...#"
         });
-        FONT_MAP.put('O', new String[]{
+        GLYPHS.put('O', new String[]{
             ".###.",
             "#...#",
             "#...#",
@@ -149,7 +145,7 @@ public class PixelFontRenderer {
             "#...#",
             ".###."
         });
-        FONT_MAP.put('P', new String[]{
+        GLYPHS.put('P', new String[]{
             "####.",
             "#...#",
             "#...#",
@@ -158,7 +154,7 @@ public class PixelFontRenderer {
             "#....",
             "#...."
         });
-        FONT_MAP.put('Q', new String[]{
+        GLYPHS.put('Q', new String[]{
             ".###.",
             "#...#",
             "#...#",
@@ -167,7 +163,7 @@ public class PixelFontRenderer {
             "#..#.",
             ".##.#"
         });
-        FONT_MAP.put('R', new String[]{
+        GLYPHS.put('R', new String[]{
             "####.",
             "#...#",
             "#...#",
@@ -176,7 +172,7 @@ public class PixelFontRenderer {
             "#..#.",
             "#...#"
         });
-        FONT_MAP.put('S', new String[]{
+        GLYPHS.put('S', new String[]{
             ".####",
             "#....",
             "#....",
@@ -185,7 +181,7 @@ public class PixelFontRenderer {
             "....#",
             "####."
         });
-        FONT_MAP.put('T', new String[]{
+        GLYPHS.put('T', new String[]{
             "#####",
             "..#..",
             "..#..",
@@ -194,7 +190,7 @@ public class PixelFontRenderer {
             "..#..",
             "..#.."
         });
-        FONT_MAP.put('U', new String[]{
+        GLYPHS.put('U', new String[]{
             "#...#",
             "#...#",
             "#...#",
@@ -203,7 +199,7 @@ public class PixelFontRenderer {
             "#...#",
             ".###."
         });
-        FONT_MAP.put('V', new String[]{
+        GLYPHS.put('V', new String[]{
             "#...#",
             "#...#",
             "#...#",
@@ -212,34 +208,34 @@ public class PixelFontRenderer {
             ".#.#.",
             "..#.."
         });
-        FONT_MAP.put('W', new String[]{
-            "#...#",
+        GLYPHS.put('W', new String[]{
             "#...#",
             "#...#",
             "#...#",
             "#.#.#",
+            "#.#.#",
             "##.##",
             "#...#"
         });
-        FONT_MAP.put('X', new String[]{
-            "#...#",
+        GLYPHS.put('X', new String[]{
             "#...#",
             ".#.#.",
             "..#..",
+            "..#..",
+            "..#..",
             ".#.#.",
-            "#...#",
             "#...#"
         });
-        FONT_MAP.put('Y', new String[]{
-            "#...#",
+        GLYPHS.put('Y', new String[]{
             "#...#",
             ".#.#.",
+            "..#..",
             "..#..",
             "..#..",
             "..#..",
             "..#.."
         });
-        FONT_MAP.put('Z', new String[]{
+        GLYPHS.put('Z', new String[]{
             "#####",
             "....#",
             "...#.",
@@ -248,8 +244,7 @@ public class PixelFontRenderer {
             "#....",
             "#####"
         });
-
-        FONT_MAP.put('0', new String[]{
+        GLYPHS.put('0', new String[]{
             ".###.",
             "#..##",
             "#.#.#",
@@ -258,7 +253,7 @@ public class PixelFontRenderer {
             "#...#",
             ".###."
         });
-        FONT_MAP.put('1', new String[]{
+        GLYPHS.put('1', new String[]{
             "..#..",
             ".##..",
             "..#..",
@@ -267,7 +262,7 @@ public class PixelFontRenderer {
             "..#..",
             ".###."
         });
-        FONT_MAP.put('2', new String[]{
+        GLYPHS.put('2', new String[]{
             ".###.",
             "#...#",
             "....#",
@@ -276,7 +271,7 @@ public class PixelFontRenderer {
             "#....",
             "#####"
         });
-        FONT_MAP.put('3', new String[]{
+        GLYPHS.put('3', new String[]{
             "####.",
             "....#",
             "....#",
@@ -285,43 +280,43 @@ public class PixelFontRenderer {
             "....#",
             "####."
         });
-        FONT_MAP.put('4', new String[]{
-            "#...#",
-            "#...#",
-            "#...#",
+        GLYPHS.put('4', new String[]{
+            "#..#.",
+            "#..#.",
+            "#..#.",
             "#####",
-            "....#",
-            "....#",
-            "....#"
+            "...#.",
+            "...#.",
+            "...#."
         });
-        FONT_MAP.put('5', new String[]{
+        GLYPHS.put('5', new String[]{
             "#####",
+            "#....",
             "#....",
             "####.",
             "....#",
             "....#",
-            "#...#",
-            ".###."
+            "####."
         });
-        FONT_MAP.put('6', new String[]{
+        GLYPHS.put('6', new String[]{
             ".###.",
             "#....",
+            "#....",
             "####.",
-            "#...#",
             "#...#",
             "#...#",
             ".###."
         });
-        FONT_MAP.put('7', new String[]{
+        GLYPHS.put('7', new String[]{
             "#####",
             "....#",
             "...#.",
             "..#..",
-            ".#...",
-            ".#...",
-            ".#..."
+            "..#..",
+            "..#..",
+            "..#.."
         });
-        FONT_MAP.put('8', new String[]{
+        GLYPHS.put('8', new String[]{
             ".###.",
             "#...#",
             "#...#",
@@ -330,7 +325,7 @@ public class PixelFontRenderer {
             "#...#",
             ".###."
         });
-        FONT_MAP.put('9', new String[]{
+        GLYPHS.put('9', new String[]{
             ".###.",
             "#...#",
             "#...#",
@@ -339,8 +334,7 @@ public class PixelFontRenderer {
             "....#",
             ".###."
         });
-
-        FONT_MAP.put(':', new String[]{
+        GLYPHS.put(':', new String[]{
             ".....",
             "..#..",
             "..#..",
@@ -349,25 +343,7 @@ public class PixelFontRenderer {
             "..#..",
             "....."
         });
-        FONT_MAP.put('.', new String[]{
-            ".....",
-            ".....",
-            ".....",
-            ".....",
-            ".....",
-            "..#..",
-            "..#.."
-        });
-        FONT_MAP.put(',', new String[]{
-            ".....",
-            ".....",
-            ".....",
-            ".....",
-            "..#..",
-            "..#..",
-            ".#..."
-        });
-        FONT_MAP.put('-', new String[]{
+        GLYPHS.put('-', new String[]{
             ".....",
             ".....",
             ".....",
@@ -376,43 +352,52 @@ public class PixelFontRenderer {
             ".....",
             "....."
         });
-        FONT_MAP.put('+', new String[]{
-            ".....",
-            "..#..",
-            "..#..",
-            "#####",
-            "..#..",
-            "..#..",
-            "....."
-        });
-        FONT_MAP.put('!', new String[]{
-            "..#..",
-            "..#..",
-            "..#..",
-            "..#..",
-            "..#..",
-            ".....",
-            "..#.."
-        });
-        FONT_MAP.put('?', new String[]{
-            ".###.",
-            "#...#",
+        GLYPHS.put('/', new String[]{
             "....#",
-            "..##.",
-            "..#..",
-            ".....",
-            "..#.."
-        });
-        FONT_MAP.put('/', new String[]{
-            "....#",
-            "....#",
+            "...#.",
             "...#.",
             "..#..",
             ".#...",
-            "#....",
+            ".#...",
             "#...."
         });
-        FONT_MAP.put('(', new String[]{
+        GLYPHS.put('!', new String[]{
+            "..#..",
+            "..#..",
+            "..#..",
+            "..#..",
+            "..#..",
+            ".....",
+            "..#.."
+        });
+        GLYPHS.put('+', new String[]{
+            ".....",
+            "..#..",
+            "..#..",
+            ".###.",
+            "..#..",
+            "..#..",
+            "....."
+        });
+        GLYPHS.put('[', new String[]{
+            ".###.",
+            ".#...",
+            ".#...",
+            ".#...",
+            ".#...",
+            ".#...",
+            ".###."
+        });
+        GLYPHS.put(']', new String[]{
+            ".###.",
+            "...#.",
+            "...#.",
+            "...#.",
+            "...#.",
+            "...#.",
+            ".###."
+        });
+        GLYPHS.put('(', new String[]{
             "...#.",
             "..#..",
             ".#...",
@@ -421,7 +406,7 @@ public class PixelFontRenderer {
             "..#..",
             "...#."
         });
-        FONT_MAP.put(')', new String[]{
+        GLYPHS.put(')', new String[]{
             ".#...",
             "..#..",
             "...#.",
@@ -430,70 +415,16 @@ public class PixelFontRenderer {
             "..#..",
             ".#..."
         });
-        FONT_MAP.put('[', new String[]{
-            ".###.",
+        GLYPHS.put('>', new String[]{
+            "#....",
             ".#...",
-            ".#...",
-            ".#...",
-            ".#...",
-            ".#...",
-            ".###."
-        });
-        FONT_MAP.put(']', new String[]{
-            ".###.",
-            "...#.",
-            "...#.",
-            "...#.",
-            "...#.",
-            "...#.",
-            ".###."
-        });
-        FONT_MAP.put('%', new String[]{
-            "##..#",
-            "##.#.",
+            "..#..",
             "...#.",
             "..#..",
             ".#...",
-            ".#.##",
-            "#..##"
+            "#...."
         });
-        FONT_MAP.put('*', new String[]{
-            ".....",
-            ".#.#.",
-            "..#..",
-            "#####",
-            "..#..",
-            ".#.#.",
-            "....."
-        });
-        FONT_MAP.put('=', new String[]{
-            ".....",
-            ".....",
-            "#####",
-            ".....",
-            "#####",
-            ".....",
-            "....."
-        });
-        FONT_MAP.put('|', new String[]{
-            "..#..",
-            "..#..",
-            "..#..",
-            "..#..",
-            "..#..",
-            "..#..",
-            "..#.."
-        });
-        FONT_MAP.put('_', new String[]{
-            ".....",
-            ".....",
-            ".....",
-            ".....",
-            ".....",
-            ".....",
-            "#####"
-        });
-        FONT_MAP.put(' ', new String[]{
+        GLYPHS.put(' ', new String[]{
             ".....",
             ".....",
             ".....",
@@ -506,16 +437,42 @@ public class PixelFontRenderer {
 
     public static int measureWidth(String text, int scale) {
         if (text == null || text.isEmpty()) return 0;
-        int s = Math.max(1, scale);
-        return (text.length() * (GLYPH_W + LETTER_SPACING) - LETTER_SPACING) * s;
+        int charWidth = 5 * scale;
+        int spacing = Math.max(1, scale);
+        return text.length() * (charWidth + spacing) - spacing;
     }
 
     public static int measureHeight(int scale) {
-        return GLYPH_H * Math.max(1, scale);
+        return 7 * Math.max(1, scale);
     }
 
     public static void drawText(Graphics2D g, String text, int x, int y, int scale, Color color) {
-        drawTextWithShadow(g, text, x, y, scale, color, null);
+        if (text == null || text.isEmpty() || color == null) return;
+        String upper = text.toUpperCase();
+        int cursorX = x;
+        int spacing = Math.max(1, scale);
+
+        Color topShine = new Color(
+                Math.min(255, color.getRed() + 36),
+                Math.min(255, color.getGreen() + 36),
+                Math.min(255, color.getBlue() + 36),
+                color.getAlpha()
+        );
+
+        for (int i = 0; i < upper.length(); i++) {
+            char c = upper.charAt(i);
+            String[] pattern = GLYPHS.getOrDefault(c, GLYPHS.get(' '));
+            for (int r = 0; r < 7; r++) {
+                String row = pattern[r];
+                g.setColor(r <= 1 && scale >= 2 ? topShine : color);
+                for (int col = 0; col < 5; col++) {
+                    if (row.charAt(col) == '#') {
+                        g.fillRect(cursorX + col * scale, y + r * scale, scale, scale);
+                    }
+                }
+            }
+            cursorX += (5 * scale) + spacing;
+        }
     }
 
     public static void drawTextWithShadow(
@@ -526,21 +483,11 @@ public class PixelFontRenderer {
             int scale,
             Color mainColor,
             Color shadowColor) {
-        if (text == null || text.isEmpty()) return;
-        int s = Math.max(1, scale);
-        String upper = text.toUpperCase();
-
-        Object oldAA = g.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-
         if (shadowColor != null) {
-            renderRaw(g, upper, x + s, y + s, s, shadowColor, shadowColor);
+            int offset = Math.max(1, scale);
+            drawText(g, text, x + offset, y + offset, scale, shadowColor);
         }
-        renderRaw(g, upper, x, y, s, mainColor, mainColor);
-
-        if (oldAA != null) {
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, oldAA);
-        }
+        drawText(g, text, x, y, scale, mainColor);
     }
 
     public static void drawCenteredText(
@@ -551,8 +498,8 @@ public class PixelFontRenderer {
             int scale,
             Color mainColor,
             Color shadowColor) {
-        int w = measureWidth(text, scale);
-        drawTextWithShadow(g, text, centerX - w / 2, y, scale, mainColor, shadowColor);
+        int width = measureWidth(text, scale);
+        drawTextWithShadow(g, text, centerX - (width / 2), y, scale, mainColor, shadowColor);
     }
 
     public static void drawOutlinedBannerText(
@@ -561,60 +508,20 @@ public class PixelFontRenderer {
             int centerX,
             int y,
             int scale,
-            Color topHalfColor,
-            Color bottomHalfColor,
+            Color fillColor,
+            Color rimColor,
             Color outlineColor) {
-        if (text == null || text.isEmpty()) return;
-        int s = Math.max(1, scale);
-        String upper = text.toUpperCase();
-        int w = measureWidth(upper, s);
-        int x = centerX - w / 2;
+        int width = measureWidth(text, scale);
+        int x = centerX - (width / 2);
+        int o = Math.max(2, scale / 2);
 
-        Object oldAA = g.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+        drawText(g, text, x - o, y, scale, outlineColor);
+        drawText(g, text, x + o, y, scale, outlineColor);
+        drawText(g, text, x, y - o, scale, outlineColor);
+        drawText(g, text, x, y + o, scale, outlineColor);
+        drawText(g, text, x + o, y + o + 1, scale, outlineColor);
 
-        if (outlineColor != null) {
-            for (int ox = -s; ox <= s; ox += s) {
-                for (int oy = -s; oy <= s; oy += s) {
-                    if (ox != 0 || oy != 0) {
-                        renderRaw(g, upper, x + ox, y + oy, s, outlineColor, outlineColor);
-                    }
-                }
-            }
-            renderRaw(g, upper, x + s, y + s * 2, s, outlineColor, outlineColor);
-        }
-
-        renderRaw(g, upper, x, y, s, topHalfColor, bottomHalfColor);
-
-        if (oldAA != null) {
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, oldAA);
-        }
-    }
-
-    private static void renderRaw(
-            Graphics2D g,
-            String upper,
-            int startX,
-            int startY,
-            int scale,
-            Color topColor,
-            Color bottomColor) {
-        int cursorX = startX;
-        int stepX = (GLYPH_W + LETTER_SPACING) * scale;
-
-        for (int i = 0; i < upper.length(); i++) {
-            char ch = upper.charAt(i);
-            String[] glyph = FONT_MAP.getOrDefault(ch, FONT_MAP.get('?'));
-            for (int row = 0; row < GLYPH_H; row++) {
-                String line = glyph[row];
-                g.setColor(row < 3 ? topColor : bottomColor);
-                for (int col = 0; col < GLYPH_W; col++) {
-                    if (line.charAt(col) == '#') {
-                        g.fillRect(cursorX + col * scale, startY + row * scale, scale, scale);
-                    }
-                }
-            }
-            cursorX += stepX;
-        }
+        drawText(g, text, x, y + Math.max(1, o / 2), scale, rimColor);
+        drawText(g, text, x, y, scale, fillColor);
     }
 }

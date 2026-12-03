@@ -3,504 +3,421 @@ package nangorblast.view;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import nangorblast.model.bomb.BombType;
 
 public class ArcadeGuiRenderer {
 
-    private static final Color DEEP_NAVY = new Color(10, 20, 44);
-    private static final Color PANEL_BG = new Color(14, 28, 60, 242);
-    private static final Color AQUA_GLOW = new Color(56, 189, 248);
-    private static final Color AQUA_DARK = new Color(3, 105, 161);
-    private static final Color SUN_GOLD = new Color(250, 204, 21);
-    private static final Color SUN_GOLD_DARK = new Color(180, 118, 8);
-    private static final Color CORAL_RED = new Color(244, 63, 94);
-    private static final Color CORAL_DARK = new Color(159, 18, 57);
-    private static final Color LAGOON_GREEN = new Color(16, 185, 129);
-    private static final Color LAGOON_DARK = new Color(4, 120, 87);
-    private static final Color VIOLET = new Color(168, 85, 247);
-    private static final Color OUTLINE = new Color(8, 14, 28);
+    public static final Color VOID_BG = new Color(10, 20, 44);
+    public static final Color PANEL_DARK = new Color(15, 30, 64);
+    public static final Color PANEL_MID = new Color(22, 44, 88);
+    public static final Color BORDER_GOLD = new Color(56, 189, 248);
+    public static final Color BORDER_SHADOW = new Color(8, 14, 28);
+    public static final Color BORDER_ORANGE = new Color(250, 204, 21);
+
+    public static final Color ACCENT_GOLD = new Color(250, 204, 21);
+    public static final Color ACCENT_RED = new Color(244, 63, 94);
+    public static final Color ACCENT_CYAN = new Color(56, 189, 248);
+    public static final Color ACCENT_GREEN = new Color(16, 185, 129);
+    public static final Color ACCENT_PURPLE = new Color(168, 85, 247);
+    public static final Color TEXT_WHITE = new Color(248, 250, 252);
+    public static final Color TEXT_MUTED = new Color(148, 178, 218);
 
     public static void drawHud(
             Graphics2D g,
-            int w,
+            int panelWidth,
             int score,
             int highScore,
             int lives,
             int maxLives,
+            int p2Lives,
+            int p2MaxLives,
             int stage,
-            int timeSeconds,
-            String bombTypeStr,
+            int remainingTime,
+            String bombType,
             int blastRange,
+            String p2BombType,
+            int p2BlastRange,
             double timeSec) {
-        Graphics2D g2 = createPixelGraphics(g);
+        int hudH = 64;
+        g.setColor(VOID_BG);
+        g.fillRect(0, 0, panelWidth, hudH);
 
-        int barH = 64;
-        g2.setColor(DEEP_NAVY);
-        g2.fillRect(0, 0, w, barH);
-        g2.setColor(new Color(20, 42, 84));
-        g2.fillRect(0, 2, w, barH - 6);
-        g2.setColor(AQUA_GLOW);
-        g2.fillRect(0, barH - 4, w, 2);
-        g2.setColor(OUTLINE);
-        g2.fillRect(0, barH - 2, w, 2);
+        g.setColor(PANEL_DARK);
+        g.fillRect(4, 4, panelWidth - 8, hudH - 8);
 
-        // 1. Timer (Kiri, gaya referensi)
-        boolean lowTime = timeSeconds <= 30;
-        Color timeColor = (lowTime && ((int) (timeSec * 6) % 2 == 0)) ? CORAL_RED : Color.WHITE;
-        int mins = Math.max(0, timeSeconds) / 60;
-        int secs = Math.max(0, timeSeconds) % 60;
-        PixelFontRenderer.drawTextWithShadow(g2, "TIME", 14, 10, 1, AQUA_GLOW, OUTLINE);
-        PixelFontRenderer.drawTextWithShadow(
-                g2,
-                String.format("%02d:%02d", mins, secs),
-                14,
-                24,
-                3,
-                timeColor,
-                OUTLINE
-        );
+        drawPixelBox(g, 4, 4, panelWidth - 8, hudH - 8, null, BORDER_GOLD);
 
-        // 2. Score
-        int scoreX = 122;
-        PixelFontRenderer.drawTextWithShadow(g2, "SKOR", scoreX, 10, 1, AQUA_GLOW, OUTLINE);
-        PixelFontRenderer.drawTextWithShadow(
-                g2,
-                String.format("%06d", score),
-                scoreX,
-                24,
-                3,
-                SUN_GOLD,
-                OUTLINE
-        );
+        int lifeBoxW = (p2Lives >= 0) ? 236 : 168;
+        drawPixelBox(g, 10, 9, lifeBoxW, 46, PANEL_MID, BORDER_SHADOW);
 
-        // 3. Indikator Jenis Bom Aktif (Tengah)
-        BombType activeBomb = parseBombType(bombTypeStr);
-        int bombBoxW = 216;
-        int bombBoxH = 50;
-        int bombBoxX = Math.max(250, (w - bombBoxW) / 2 - 14);
-        int bombBoxY = 6;
+        if (p2Lives >= 0) {
+            PixelFontRenderer.drawTextWithShadow(g, "P1", 16, 15, 1, ACCENT_GOLD, BORDER_SHADOW);
+            int p1Draw = Math.max(3, Math.min(4, maxLives));
+            for (int i = 0; i < p1Draw; i++) {
+                drawHeartIcon(g, 36 + i * 16, 13, i < lives, ACCENT_RED);
+            }
+            drawBombChip(g, 114, 11, 126, 20, bombType, blastRange, timeSec);
 
-        Color borderCol = activeBomb == BombType.PUMPED ? VIOLET
-                : (activeBomb == BombType.REMOTE ? CORAL_RED : AQUA_GLOW);
-        drawPixelBox(g2, bombBoxX, bombBoxY, bombBoxW, bombBoxH, DEEP_NAVY, borderCol);
-
-        int bFrame = ((int) (timeSec * 10)) % 6;
-        BufferedImage bombIcon = Sprite128Renderer.getBombSprite(activeBomb, bFrame);
-        g2.drawImage(bombIcon, bombBoxX + 4, bombBoxY + 4, 42, 42, null);
-
-        String bombLabel = activeBomb.name();
-        PixelFontRenderer.drawTextWithShadow(g2, "BOMB: " + bombLabel, bombBoxX + 50, bombBoxY + 9, 2, borderCol, OUTLINE);
-
-        String subInfo = "RNG:" + blastRange + (activeBomb == BombType.REMOTE ? " [E]DET" : "");
-        PixelFontRenderer.drawTextWithShadow(g2, subInfo, bombBoxX + 50, bombBoxY + 26, 1, Color.WHITE, OUTLINE);
-
-        // Indikator slot [1] [2] [3]
-        drawBombSlotKey(g2, bombBoxX + 50, bombBoxY + 35, "1", activeBomb == BombType.NORMAL, AQUA_GLOW);
-        drawBombSlotKey(g2, bombBoxX + 74, bombBoxY + 35, "2", activeBomb == BombType.PUMPED, VIOLET);
-        drawBombSlotKey(g2, bombBoxX + 98, bombBoxY + 35, "3", activeBomb == BombType.REMOTE, CORAL_RED);
-
-        // 4. Player Lives (Kanan, gaya referensi P1 + Hearts)
-        int rightBlockX = w - 122;
-        PixelFontRenderer.drawTextWithShadow(g2, "P1", rightBlockX, 14, 2, Color.WHITE, OUTLINE);
-        int displayMax = Math.max(1, Math.min(maxLives, 4));
-        for (int i = 0; i < displayMax; i++) {
-            boolean filled = i < lives;
-            drawPixelHeart(g2, rightBlockX + 34 + i * 21, 13, 2, filled);
+            PixelFontRenderer.drawTextWithShadow(g, "P2", 16, 35, 1, ACCENT_GREEN, BORDER_SHADOW);
+            int p2Draw = Math.max(3, Math.min(4, p2MaxLives));
+            for (int i = 0; i < p2Draw; i++) {
+                drawHeartIcon(g, 36 + i * 16, 33, i < p2Lives, ACCENT_GREEN);
+            }
+            drawBombChip(g, 114, 31, 126, 20, p2BombType, p2BlastRange, timeSec);
+        } else {
+            PixelFontRenderer.drawTextWithShadow(g, "LIVES", 16, 14, 1, TEXT_MUTED, BORDER_SHADOW);
+            int displayMax = Math.max(3, Math.min(6, maxLives));
+            for (int i = 0; i < displayMax; i++) {
+                drawHeartIcon(g, 16 + i * 21, 28, i < lives, ACCENT_RED);
+            }
         }
-        PixelFontRenderer.drawTextWithShadow(g2, "STAGE 1-" + stage, rightBlockX, 38, 1, AQUA_GLOW, OUTLINE);
 
-        g2.dispose();
+        int scoreX = 10 + lifeBoxW + 8;
+        int scoreW = (p2Lives >= 0) ? 168 : 196;
+        drawPixelBox(g, scoreX, 9, scoreW, 46, PANEL_MID, BORDER_SHADOW);
+        PixelFontRenderer.drawTextWithShadow(g, "1UP", scoreX + 8, 14, 1, ACCENT_CYAN, BORDER_SHADOW);
+        PixelFontRenderer.drawTextWithShadow(g, String.format("%06d", score), scoreX + 8, 29, 2, TEXT_WHITE, BORDER_SHADOW);
+
+        if (p2Lives < 0) {
+            PixelFontRenderer.drawTextWithShadow(g, "HI", scoreX + 118, 14, 1, ACCENT_GOLD, BORDER_SHADOW);
+            PixelFontRenderer.drawTextWithShadow(g, String.format("%05d", Math.max(score, highScore)), scoreX + 118, 31, 1, ACCENT_GOLD, BORDER_SHADOW);
+        } else {
+            PixelFontRenderer.drawTextWithShadow(g, "STAGE", scoreX + 118, 14, 1, ACCENT_GOLD, BORDER_SHADOW);
+            PixelFontRenderer.drawTextWithShadow(g, "B-" + stage, scoreX + 118, 31, 1, ACCENT_GOLD, BORDER_SHADOW);
+        }
+
+        int timeX = scoreX + scoreW + 8;
+        int timeW = 106;
+        drawPixelBox(g, timeX, 9, timeW, 46, PANEL_MID, BORDER_SHADOW);
+        PixelFontRenderer.drawTextWithShadow(g, "TIME", timeX + 10, 14, 1, TEXT_MUTED, BORDER_SHADOW);
+        int mins = Math.max(0, remainingTime) / 60;
+        int secs = Math.max(0, remainingTime) % 60;
+        Color timeColor = remainingTime <= 30 ? ACCENT_RED : ACCENT_GOLD;
+        PixelFontRenderer.drawTextWithShadow(g, String.format("%d:%02d", mins, secs), timeX + 10, 29, 2, timeColor, BORDER_SHADOW);
+
+        int rightX = timeX + timeW + 8;
+        int rightW = panelWidth - rightX - 10;
+        drawPixelBox(g, rightX, 9, rightW, 46, PANEL_MID, BORDER_SHADOW);
+
+        if (p2Lives >= 0) {
+            PixelFontRenderer.drawTextWithShadow(g, "CO-OP", rightX + 8, 15, 1, ACCENT_GREEN, BORDER_SHADOW);
+            PixelFontRenderer.drawTextWithShadow(g, "2P", rightX + 8, 31, 2, ACCENT_CYAN, BORDER_SHADOW);
+        } else {
+            String safeBomb = (bombType == null) ? "NORMAL" : bombType.toUpperCase();
+            Color bombColor = getBombTagColor(safeBomb);
+            BombType btEnum = parseBombType(safeBomb);
+            int bFrame = ((int) (timeSec * 10)) % 6;
+            BufferedImage miniBomb = Sprite128Renderer.getBombSprite(btEnum, bFrame);
+            g.drawImage(miniBomb, rightX + 4, 12, 38, 38, null);
+
+            PixelFontRenderer.drawTextWithShadow(g, "RNG " + blastRange, rightX + 44, 14, 1, TEXT_MUTED, BORDER_SHADOW);
+            PixelFontRenderer.drawTextWithShadow(g, safeBomb, rightX + 44, 30, 2, bombColor, BORDER_SHADOW);
+        }
     }
 
-    private static void drawBombSlotKey(Graphics2D g2, int x, int y, String num, boolean active, Color accent) {
-        g2.setColor(active ? accent : new Color(30, 48, 88));
-        g2.fillRect(x, y, 20, 11);
-        g2.setColor(OUTLINE);
-        g2.drawRect(x, y, 20, 11);
-        PixelFontRenderer.drawCenteredText(g2, num, x + 10, y + 2, 1, active ? OUTLINE : Color.WHITE, null);
+    private static void drawBombChip(
+            Graphics2D g,
+            int x,
+            int y,
+            int w,
+            int h,
+            String bombType,
+            int blastRange,
+            double timeSec) {
+        String safeBomb = (bombType == null) ? "NORMAL" : bombType.toUpperCase();
+        Color bombColor = getBombTagColor(safeBomb);
+        BombType btEnum = parseBombType(safeBomb);
+        int bFrame = ((int) (timeSec * 10)) % 6;
+
+        drawPixelBox(g, x, y, w, h, VOID_BG, bombColor);
+        BufferedImage miniBomb = Sprite128Renderer.getBombSprite(btEnum, bFrame);
+        g.drawImage(miniBomb, x + 2, y + 1, 18, 18, null);
+
+        String shortLabel = safeBomb.length() > 6 ? safeBomb.substring(0, 6) : safeBomb;
+        PixelFontRenderer.drawTextWithShadow(g, shortLabel + " R" + blastRange, x + 22, y + 6, 1, bombColor, BORDER_SHADOW);
+    }
+
+    private static BombType parseBombType(String name) {
+        if ("PUMPED".equals(name)) return BombType.PUMPED;
+        if ("REMOTE".equals(name)) return BombType.REMOTE;
+        return BombType.NORMAL;
+    }
+
+    private static Color getBombTagColor(String name) {
+        if ("PUMPED".equals(name)) return ACCENT_PURPLE;
+        if ("REMOTE".equals(name)) return ACCENT_RED;
+        return ACCENT_CYAN;
+    }
+
+    public static void drawHeartIcon(Graphics2D g, int x, int y, boolean filled, Color activeColor) {
+        int[][] pattern = {
+            {0, 1, 1, 0, 1, 1, 0},
+            {1, 1, 1, 1, 1, 1, 1},
+            {1, 1, 1, 1, 1, 1, 1},
+            {0, 1, 1, 1, 1, 1, 0},
+            {0, 0, 1, 1, 1, 0, 0},
+            {0, 0, 0, 1, 0, 0, 0}
+        };
+        int pxSize = 2;
+        Color fill = filled ? activeColor : new Color(30, 48, 86);
+        Color hi = filled ? new Color(255, 210, 225) : new Color(46, 72, 120);
+
+        for (int r = 0; r < pattern.length; r++) {
+            for (int c = 0; c < pattern[r].length; c++) {
+                if (pattern[r][c] == 1) {
+                    g.setColor(BORDER_SHADOW);
+                    g.fillRect(x + c * pxSize - 1, y + r * pxSize - 1, pxSize + 2, pxSize + 2);
+                }
+            }
+        }
+        for (int r = 0; r < pattern.length; r++) {
+            for (int c = 0; c < pattern[r].length; c++) {
+                if (pattern[r][c] == 1) {
+                    g.setColor((r == 1 && c == 1) ? hi : fill);
+                    g.fillRect(x + c * pxSize, y + r * pxSize, pxSize, pxSize);
+                }
+            }
+        }
+    }
+
+    public static void drawPixelCard(Graphics2D g, int x, int y, int w, int h, Color accentBorder) {
+        g.setColor(BORDER_SHADOW);
+        g.fillRect(x + 4, y + 4, w, h);
+        drawPixelBox(g, x, y, w, h, PANEL_DARK, accentBorder);
+        drawPixelBox(g, x + 4, y + 4, w - 8, h - 8, PANEL_MID, BORDER_SHADOW);
+    }
+
+    public static void drawPixelButton(
+            Graphics2D g,
+            Rectangle rect,
+            String label,
+            Color topColor,
+            Color bottomColor,
+            boolean selected,
+            double timeSec) {
+        int x = rect.x;
+        int y = rect.y;
+        int w = rect.width;
+        int h = rect.height;
+
+        g.setColor(BORDER_SHADOW);
+        g.fillRect(x + 3, y + 3, w, h);
+
+        Color border = selected ? ACCENT_GOLD : BORDER_SHADOW;
+        drawPixelBox(g, x, y, w, h, bottomColor, border);
+
+        int topH = Math.max(4, h / 2);
+        g.setColor(topColor);
+        g.fillRect(x + 2, y + 2, w - 4, topH);
+
+        g.setColor(new Color(255, 255, 255, selected ? 95 : 45));
+        g.fillRect(x + 4, y + 3, w - 8, 2);
+
+        if (selected) {
+            int arrowShift = ((int) (timeSec * 8) % 2 == 0) ? 0 : 3;
+            PixelFontRenderer.drawTextWithShadow(g, ">", x + 10 + arrowShift, y + h / 2 - 5, 2, ACCENT_GOLD, BORDER_SHADOW);
+            PixelFontRenderer.drawTextWithShadow(g, "<", x + w - 22 - arrowShift, y + h / 2 - 5, 2, ACCENT_GOLD, BORDER_SHADOW);
+        }
+
+        PixelFontRenderer.drawCenteredText(
+                g,
+                label,
+                x + w / 2,
+                y + h / 2 - 5,
+                2,
+                TEXT_WHITE,
+                BORDER_SHADOW
+        );
     }
 
     public static void drawPauseScreen(
             Graphics2D g,
-            int w,
-            int h,
+            int areaWidth,
+            int areaHeight,
             double timeSec,
             int selectedIndex,
             Rectangle[] outButtonBounds) {
-        Graphics2D g2 = createPixelGraphics(g);
+        g.setColor(new Color(6, 12, 28, 195));
+        g.fillRect(0, 0, areaWidth, areaHeight);
 
-        g2.setColor(new Color(6, 12, 26, 215));
-        g2.fillRect(0, 0, w, h);
+        int boxW = 380;
+        int boxH = 264;
+        int bx = (areaWidth - boxW) / 2;
+        int by = (areaHeight - boxH) / 2;
 
-        int cardW = Math.min(430, w - 50);
-        int cardH = 368;
-        int cx = (w - cardW) / 2;
-        int cy = (h - cardH) / 2;
+        drawPixelBox(g, bx, by, boxW, boxH, PANEL_DARK, BORDER_GOLD);
+        drawPixelBox(g, bx + 6, by + 6, boxW - 12, boxH - 12, PANEL_MID, BORDER_ORANGE);
 
-        drawPixelCard(g2, cx, cy, cardW, cardH, AQUA_GLOW);
-        PixelFontRenderer.drawOutlinedBannerText(
-                g2,
-                "GAME PAUSED",
-                w / 2,
-                cy + 26,
-                4,
-                Color.WHITE,
-                AQUA_GLOW,
-                OUTLINE
-        );
+        PixelFontRenderer.drawCenteredText(g, "GAME PAUSED", areaWidth / 2, by + 26, 3, ACCENT_GOLD, BORDER_SHADOW);
+        PixelFontRenderer.drawCenteredText(g, "SELECT AN OPTION", areaWidth / 2, by + 56, 1, TEXT_MUTED, BORDER_SHADOW);
 
-        String[] labels = {"RESUME", "RESTART", "MAIN MENU"};
-        Color[] topColors = {LAGOON_GREEN, SUN_GOLD, CORAL_RED};
-        Color[] botColors = {LAGOON_DARK, SUN_GOLD_DARK, CORAL_DARK};
-
-        int btnW = cardW - 96;
-        int btnH = 44;
-        int startY = cy + 84;
+        String[] labels = {"RESUME DIVE", "RESTART STAGE", "MAIN MENU"};
+        Color[] accents = {ACCENT_CYAN, ACCENT_GOLD, ACCENT_RED};
+        int btnW = 260;
+        int btnH = 38;
+        int btnX = (areaWidth - btnW) / 2;
 
         for (int i = 0; i < labels.length; i++) {
-            Rectangle rect = new Rectangle((w - btnW) / 2, startY + i * 58, btnW, btnH);
+            int btnY = by + 84 + i * 50;
             if (outButtonBounds != null && i < outButtonBounds.length) {
-                outButtonBounds[i] = rect;
+                outButtonBounds[i] = new Rectangle(btnX, btnY, btnW, btnH);
             }
-            drawPixelButton(g2, rect, labels[i], topColors[i], botColors[i], i == selectedIndex, timeSec);
+            boolean sel = (i == selectedIndex);
+            drawInteractiveButton(g, btnX, btnY, btnW, btnH, labels[i], accents[i], sel, timeSec);
         }
-
-        int keyY = cy + cardH - 44;
-        drawPixelKeycap(g2, cx + 28, keyY, "1/2/3", "BOMB");
-        drawPixelKeycap(g2, cx + cardW / 2 - 42, keyY, "SPACE", "DROP");
-        drawPixelKeycap(g2, cx + cardW - 118, keyY, "P", "PLAY");
-
-        g2.dispose();
     }
 
     public static void drawDeathScreen(
             Graphics2D g,
-            int w,
-            int h,
+            int areaWidth,
+            int areaHeight,
             double timeSec,
             int score,
             int highScore,
             int stage,
             int selectedIndex,
             Rectangle[] outButtonBounds) {
-        Graphics2D g2 = createPixelGraphics(g);
+        g.setColor(new Color(14, 6, 18, 215));
+        g.fillRect(0, 0, areaWidth, areaHeight);
 
-        g2.setColor(new Color(4, 8, 18, 238));
-        g2.fillRect(0, 0, w, h);
+        int boxW = 420;
+        int boxH = 304;
+        int bx = (areaWidth - boxW) / 2;
+        int by = (areaHeight - boxH) / 2;
 
-        int cardW = Math.min(480, w - 50);
-        int cardH = 434;
-        int cx = (w - cardW) / 2;
-        int cy = (h - cardH) / 2;
+        drawPixelBox(g, bx, by, boxW, boxH, PANEL_DARK, ACCENT_RED);
+        drawPixelBox(g, bx + 6, by + 6, boxW - 12, boxH - 12, new Color(34, 16, 36), BORDER_ORANGE);
 
-        drawPixelCard(g2, cx, cy, cardW, cardH, CORAL_RED);
+        int shake = (int) Math.round(Math.sin(timeSec * 18.0) * 2.0);
+        PixelFontRenderer.drawCenteredText(g, "GAME OVER", areaWidth / 2 + shake, by + 24, 4, ACCENT_RED, BORDER_SHADOW);
+        PixelFontRenderer.drawCenteredText(g, "THE REEF CLAIMED YOUR DIVER", areaWidth / 2, by + 62, 1, TEXT_MUTED, BORDER_SHADOW);
 
-        PixelFontRenderer.drawOutlinedBannerText(
-                g2,
-                "KALAH",
-                w / 2,
-                cy + 24,
-                6,
-                CORAL_RED,
-                new Color(185, 28, 28),
-                OUTLINE
-        );
-        PixelFontRenderer.drawCenteredText(
-                g2,
-                "KAU GUGUR DI BLUE RESORT",
-                w / 2,
-                cy + 74,
-                2,
-                new Color(203, 213, 225),
-                OUTLINE
-        );
+        drawPixelBox(g, bx + 28, by + 80, boxW - 56, 74, VOID_BG, BORDER_SHADOW);
+        PixelFontRenderer.drawTextWithShadow(g, "STAGE REACHED", bx + 44, by + 92, 1, TEXT_MUTED, BORDER_SHADOW);
+        PixelFontRenderer.drawTextWithShadow(g, "BLUE RESORT B-" + stage, bx + 210, by + 92, 1, ACCENT_CYAN, BORDER_SHADOW);
 
-        int frame = ((int) (timeSec * 6)) % 6;
-        BufferedImage hurtHero = Sprite128Renderer.getCharacterSprite(
-                Sprite128Renderer.CharacterType.PLAYER,
-                Sprite128Renderer.Direction.DOWN,
-                Sprite128Renderer.ActionState.HURT,
-                frame
-        );
-        int spriteSize = 96;
-        g2.drawImage(hurtHero, (w - spriteSize) / 2, cy + 94, spriteSize, spriteSize, null);
+        PixelFontRenderer.drawTextWithShadow(g, "FINAL SCORE", bx + 44, by + 112, 1, TEXT_MUTED, BORDER_SHADOW);
+        PixelFontRenderer.drawTextWithShadow(g, String.format("%06d", score), bx + 210, by + 110, 2, ACCENT_GOLD, BORDER_SHADOW);
 
-        PixelFontRenderer.drawCenteredText(g2, "SKOR AKHIR", w / 2, cy + 196, 2, AQUA_GLOW, OUTLINE);
-        PixelFontRenderer.drawOutlinedBannerText(
-                g2,
-                String.valueOf(score),
-                w / 2,
-                cy + 216,
-                5,
-                Color.WHITE,
-                SUN_GOLD,
-                OUTLINE
-        );
+        PixelFontRenderer.drawTextWithShadow(g, "BEST RECORD", bx + 44, by + 134, 1, TEXT_MUTED, BORDER_SHADOW);
+        PixelFontRenderer.drawTextWithShadow(g, String.format("%06d", Math.max(score, highScore)), bx + 210, by + 134, 1, ACCENT_GREEN, BORDER_SHADOW);
 
-        PixelFontRenderer.drawCenteredText(
-                g2,
-                "HIGH SCORE: " + Math.max(score, highScore) + "  |  STAGE 1-" + stage,
-                w / 2,
-                cy + 266,
-                1,
-                SUN_GOLD,
-                OUTLINE
-        );
-
-        String[] labels = {"MAIN LAGI", "MENU UTAMA"};
-        Color[] topColors = {LAGOON_GREEN, AQUA_GLOW};
-        Color[] botColors = {LAGOON_DARK, AQUA_DARK};
-
-        int btnW = (cardW - 88) / 2;
-        int btnH = 46;
-        int btnY = cy + cardH - 102;
+        String[] labels = {"TRY AGAIN", "MAIN MENU"};
+        Color[] accents = {ACCENT_GOLD, ACCENT_CYAN};
+        int btnW = 260;
+        int btnH = 38;
+        int btnX = (areaWidth - btnW) / 2;
 
         for (int i = 0; i < labels.length; i++) {
-            Rectangle rect = new Rectangle(cx + 34 + i * (btnW + 20), btnY, btnW, btnH);
+            int btnY = by + 174 + i * 50;
             if (outButtonBounds != null && i < outButtonBounds.length) {
-                outButtonBounds[i] = rect;
+                outButtonBounds[i] = new Rectangle(btnX, btnY, btnW, btnH);
             }
-            drawPixelButton(g2, rect, labels[i], topColors[i], botColors[i], i == selectedIndex, timeSec);
+            boolean sel = (i == selectedIndex);
+            drawInteractiveButton(g, btnX, btnY, btnW, btnH, labels[i], accents[i], sel, timeSec);
         }
-
-        drawPixelKeycap(g2, cx + 64, cy + cardH - 38, "ENTER", "MAIN LAGI");
-        drawPixelKeycap(g2, cx + cardW - 196, cy + cardH - 38, "ESC", "KELUAR");
-
-        g2.dispose();
     }
 
     public static void drawVictoryScreen(
             Graphics2D g,
-            int w,
-            int h,
+            int areaWidth,
+            int areaHeight,
             double timeSec,
             int score,
             int timeBonus,
             int stage,
             int selectedIndex,
             Rectangle[] outButtonBounds) {
-        Graphics2D g2 = createPixelGraphics(g);
+        g.setColor(new Color(6, 18, 36, 210));
+        g.fillRect(0, 0, areaWidth, areaHeight);
 
-        g2.setColor(new Color(6, 16, 38, 232));
-        g2.fillRect(0, 0, w, h);
+        int boxW = 430;
+        int boxH = 314;
+        int bx = (areaWidth - boxW) / 2;
+        int by = (areaHeight - boxH) / 2;
 
-        int cardW = Math.min(480, w - 50);
-        int cardH = 430;
-        int cx = (w - cardW) / 2;
-        int cy = (h - cardH) / 2;
+        drawPixelBox(g, bx, by, boxW, boxH, PANEL_DARK, ACCENT_GOLD);
+        drawPixelBox(g, bx + 6, by + 6, boxW - 12, boxH - 12, PANEL_MID, ACCENT_CYAN);
 
-        drawPixelCard(g2, cx, cy, cardW, cardH, SUN_GOLD);
+        int bob = (int) Math.round(Math.sin(timeSec * 6.0) * 2.0);
+        PixelFontRenderer.drawCenteredText(g, "STAGE CLEAR!", areaWidth / 2, by + 24 + bob, 4, ACCENT_GOLD, BORDER_SHADOW);
+        PixelFontRenderer.drawCenteredText(g, "BLUE RESORT SECTOR B-" + stage + " SECURED", areaWidth / 2, by + 62, 1, ACCENT_CYAN, BORDER_SHADOW);
 
-        PixelFontRenderer.drawOutlinedBannerText(
-                g2,
-                "MENANG!",
-                w / 2,
-                cy + 24,
-                6,
-                SUN_GOLD,
-                LAGOON_GREEN,
-                OUTLINE
-        );
-        PixelFontRenderer.drawCenteredText(
-                g2,
-                "BLUE RESORT 1-" + stage + " BERSIH!",
-                w / 2,
-                cy + 74,
-                2,
-                AQUA_GLOW,
-                OUTLINE
-        );
+        drawPixelBox(g, bx + 28, by + 80, boxW - 56, 84, VOID_BG, BORDER_SHADOW);
+        PixelFontRenderer.drawTextWithShadow(g, "COMBAT SCORE", bx + 44, by + 92, 1, TEXT_MUTED, BORDER_SHADOW);
+        PixelFontRenderer.drawTextWithShadow(g, String.format("%06d", score), bx + 225, by + 92, 1, TEXT_WHITE, BORDER_SHADOW);
 
-        int bounce = (int) Math.abs(Math.sin(timeSec * 6.5) * 10);
-        int frame = ((int) (timeSec * 10)) % 6;
-        BufferedImage hero = Sprite128Renderer.getCharacterSprite(
-                Sprite128Renderer.CharacterType.PLAYER,
-                Sprite128Renderer.Direction.DOWN,
-                Sprite128Renderer.ActionState.WALK,
-                frame
-        );
-        int spriteSize = 96;
-        g2.drawImage(hero, (w - spriteSize) / 2, cy + 94 - bounce, spriteSize, spriteSize, null);
+        PixelFontRenderer.drawTextWithShadow(g, "TIME BONUS", bx + 44, by + 112, 1, TEXT_MUTED, BORDER_SHADOW);
+        PixelFontRenderer.drawTextWithShadow(g, "+" + String.format("%05d", timeBonus), bx + 225, by + 112, 1, ACCENT_GREEN, BORDER_SHADOW);
 
-        int boxX = cx + 40;
-        int boxY = cy + 194;
-        int boxW = cardW - 80;
-        drawPixelBox(g2, boxX, boxY, boxW, 82, DEEP_NAVY, SUN_GOLD);
+        PixelFontRenderer.drawTextWithShadow(g, "TOTAL SCORE", bx + 44, by + 136, 1, ACCENT_GOLD, BORDER_SHADOW);
+        PixelFontRenderer.drawTextWithShadow(g, String.format("%06d", score + timeBonus), bx + 225, by + 134, 2, ACCENT_GOLD, BORDER_SHADOW);
 
-        drawPixelScoreRow(g2, boxX + 16, boxY + 14, boxW - 32, "SKOR STAGE", String.format("%06d", score), Color.WHITE);
-        drawPixelScoreRow(g2, boxX + 16, boxY + 36, boxW - 32, "BONUS WAKTU", "+" + timeBonus, LAGOON_GREEN);
-        drawPixelScoreRow(g2, boxX + 16, boxY + 58, boxW - 32, "TOTAL SKOR", String.format("%06d", score + timeBonus), SUN_GOLD);
-
-        String[] labels = {"LANJUT STAGE", "MENU UTAMA"};
-        Color[] topColors = {LAGOON_GREEN, AQUA_GLOW};
-        Color[] botColors = {LAGOON_DARK, AQUA_DARK};
-
-        int btnW = (cardW - 88) / 2;
-        int btnH = 46;
-        int btnY = cy + cardH - 76;
+        String[] labels = {"NEXT STAGE", "MAIN MENU"};
+        Color[] accents = {ACCENT_GREEN, ACCENT_CYAN};
+        int btnW = 260;
+        int btnH = 38;
+        int btnX = (areaWidth - btnW) / 2;
 
         for (int i = 0; i < labels.length; i++) {
-            Rectangle rect = new Rectangle(cx + 34 + i * (btnW + 20), btnY, btnW, btnH);
+            int btnY = by + 184 + i * 50;
             if (outButtonBounds != null && i < outButtonBounds.length) {
-                outButtonBounds[i] = rect;
+                outButtonBounds[i] = new Rectangle(btnX, btnY, btnW, btnH);
             }
-            drawPixelButton(g2, rect, labels[i], topColors[i], botColors[i], i == selectedIndex, timeSec);
+            boolean sel = (i == selectedIndex);
+            drawInteractiveButton(g, btnX, btnY, btnW, btnH, labels[i], accents[i], sel, timeSec);
         }
-
-        g2.dispose();
     }
 
-    public static void drawPixelButton(
-            Graphics2D g2,
-            Rectangle r,
+    public static void drawInteractiveButton(
+            Graphics2D g,
+            int x,
+            int y,
+            int w,
+            int h,
             String label,
-            Color top,
-            Color bottom,
+            Color accent,
             boolean selected,
             double timeSec) {
-        int lift = selected ? -2 : 0;
-        int x = r.x;
-        int y = r.y + lift;
-        int w = r.width;
-        int h = r.height;
-
-        g2.setColor(OUTLINE);
-        g2.fillRect(x + 4, y + 4, w, h);
+        Color fill = selected ? new Color(26, 56, 110) : VOID_BG;
+        Color border = selected ? accent : TEXT_MUTED;
+        drawPixelBox(g, x, y, w, h, fill, border);
 
         if (selected) {
-            g2.setColor(SUN_GOLD);
-            g2.fillRect(x - 4, y - 4, w + 8, h + 8);
+            int arrowShift = ((int) (timeSec * 8) % 2 == 0) ? 0 : 3;
+            PixelFontRenderer.drawTextWithShadow(g, ">", x + 14 + arrowShift, y + 11, 2, accent, BORDER_SHADOW);
+            PixelFontRenderer.drawTextWithShadow(g, "<", x + w - 26 - arrowShift, y + 11, 2, accent, BORDER_SHADOW);
         }
 
-        g2.setColor(OUTLINE);
-        g2.fillRect(x - 2, y - 2, w + 4, h + 4);
-
-        g2.setColor(bottom);
-        g2.fillRect(x, y, w, h);
-        g2.setColor(top);
-        g2.fillRect(x, y, w, h / 2);
-
-        g2.setColor(new Color(255, 255, 255, 110));
-        g2.fillRect(x + 4, y + 3, w - 8, 3);
-
-        int scale = 2;
-        int textH = PixelFontRenderer.measureHeight(scale);
         PixelFontRenderer.drawCenteredText(
-                g2,
+                g,
                 label,
                 x + w / 2,
-                y + (h - textH) / 2,
-                scale,
-                Color.WHITE,
-                OUTLINE
+                y + 11,
+                2,
+                selected ? TEXT_WHITE : TEXT_MUTED,
+                BORDER_SHADOW
         );
+    }
 
-        if (selected) {
-            int offset = (int) (Math.sin(timeSec * 10.0) * 4);
-            int px = x - 18 + offset;
-            int py = y + h / 2;
-            g2.setColor(OUTLINE);
-            g2.fillRect(px - 2, py - 8, 6, 16);
-            g2.fillRect(px + 4, py - 5, 4, 10);
-            g2.fillRect(px + 8, py - 2, 4, 4);
-            g2.setColor(SUN_GOLD);
-            g2.fillRect(px, py - 6, 4, 12);
-            g2.fillRect(px + 4, py - 3, 4, 6);
-            g2.fillRect(px + 8, py - 1, 2, 2);
+    public static void drawPixelBox(Graphics2D g, int x, int y, int w, int h, Color fill, Color border) {
+        if (fill != null) {
+            g.setColor(fill);
+            g.fillRect(x + 2, y + 2, w - 4, h - 4);
         }
-    }
+        if (border != null) {
+            g.setColor(border);
+            g.fillRect(x + 2, y, w - 4, 2);
+            g.fillRect(x + 2, y + h - 2, w - 4, 2);
+            g.fillRect(x, y + 2, 2, h - 4);
+            g.fillRect(x + w - 2, y + 2, 2, h - 4);
 
-    public static void drawPixelCard(Graphics2D g2, int x, int y, int w, int h, Color borderColor) {
-        g2.setColor(OUTLINE);
-        g2.fillRect(x + 6, y + 6, w, h);
-        g2.setColor(PANEL_BG);
-        g2.fillRect(x, y, w, h);
-
-        g2.setColor(borderColor);
-        g2.fillRect(x, y, w, 4);
-        g2.fillRect(x, y + h - 4, w, 4);
-        g2.fillRect(x, y, 4, h);
-        g2.fillRect(x + w - 4, y, 4, h);
-
-        g2.setColor(new Color(255, 255, 255, 65));
-        g2.drawRect(x + 8, y + 8, w - 16, h - 16);
-
-        g2.setColor(SUN_GOLD);
-        g2.fillRect(x + 6, y + 6, 6, 6);
-        g2.fillRect(x + w - 12, y + 6, 6, 6);
-        g2.fillRect(x + 6, y + h - 12, 6, 6);
-        g2.fillRect(x + w - 12, y + h - 12, 6, 6);
-    }
-
-    public static void drawPixelBox(Graphics2D g2, int x, int y, int w, int h, Color fill, Color border) {
-        g2.setColor(OUTLINE);
-        g2.fillRect(x - 2, y - 2, w + 4, h + 4);
-        g2.setColor(border);
-        g2.fillRect(x, y, w, h);
-        g2.setColor(fill);
-        g2.fillRect(x + 2, y + 2, w - 4, h - 4);
-    }
-
-    private static void drawPixelKeycap(Graphics2D g2, int x, int y, String key, String caption) {
-        int kw = PixelFontRenderer.measureWidth(key, 1) + 12;
-        drawPixelBox(g2, x, y, kw, 18, new Color(224, 242, 254), AQUA_GLOW);
-        PixelFontRenderer.drawCenteredText(g2, key, x + kw / 2, y + 5, 1, OUTLINE, null);
-        PixelFontRenderer.drawTextWithShadow(g2, caption, x + kw + 6, y + 5, 1, new Color(186, 230, 253), OUTLINE);
-    }
-
-    private static void drawPixelScoreRow(Graphics2D g2, int x, int y, int width, String label, String val, Color valColor) {
-        PixelFontRenderer.drawTextWithShadow(g2, label, x, y, 2, new Color(186, 230, 253), OUTLINE);
-        int vw = PixelFontRenderer.measureWidth(val, 2);
-        PixelFontRenderer.drawTextWithShadow(g2, val, x + width - vw, y, 2, valColor, OUTLINE);
-    }
-
-    private static void drawPixelHeart(Graphics2D g2, int x, int y, int s, boolean filled) {
-        String[] heart = {
-            ".##.##.",
-            "#######",
-            "#######",
-            ".#####.",
-            "..###..",
-            "...#..."
-        };
-        for (int r = 0; r < heart.length; r++) {
-            for (int c = 0; c < heart[r].length(); c++) {
-                if (heart[r].charAt(c) == '#') {
-                    g2.setColor(OUTLINE);
-                    g2.fillRect(x + c * s - 1, y + r * s - 1, s + 2, s + 2);
-                }
-            }
+            g.setColor(BORDER_SHADOW);
+            g.fillRect(x, y, 2, 2);
+            g.fillRect(x + w - 2, y, 2, 2);
+            g.fillRect(x, y + h - 2, 2, 2);
+            g.fillRect(x + w - 2, y + h - 2, 2, 2);
         }
-        Color main = filled ? CORAL_RED : new Color(48, 64, 96);
-        for (int r = 0; r < heart.length; r++) {
-            for (int c = 0; c < heart[r].length(); c++) {
-                if (heart[r].charAt(c) == '#') {
-                    g2.setColor(main);
-                    g2.fillRect(x + c * s, y + r * s, s, s);
-                }
-            }
-        }
-        if (filled) {
-            g2.setColor(new Color(255, 190, 205));
-            g2.fillRect(x + s, y + s, s, s);
-        }
-    }
-
-    private static BombType parseBombType(String raw) {
-        if (raw == null) return BombType.NORMAL;
-        String up = raw.toUpperCase();
-        if (up.contains("PUMP")) return BombType.PUMPED;
-        if (up.contains("REM")) return BombType.REMOTE;
-        return BombType.NORMAL;
-    }
-
-    private static Graphics2D createPixelGraphics(Graphics2D g) {
-        Graphics2D g2 = (Graphics2D) g.create();
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
-        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        return g2;
     }
 }
