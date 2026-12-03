@@ -70,6 +70,10 @@ public class TerminalUI {
                     ? ' '
                     : map.getTile(pos).getSymbol();
 
+                // Menyimpan status bahaya pada tile.
+                boolean warning = false;
+                boolean activeAttack = false;
+
                 // Menggambar bom.
                 for (Bomb bomb : Game.getInstance().getBombs()) {
                     if (bomb.getPosition().equals(pos)) {
@@ -77,7 +81,7 @@ public class TerminalUI {
                     }
                 }
 
-                // F03: area ledakan
+                // F03: area ledakan.
                 for (Explosion explosion : Game.getInstance().getExplosions()) {
                     if (explosion.covers(pos)) {
                         symbol = '*';
@@ -91,10 +95,12 @@ public class TerminalUI {
 
                         if (boss.getWarningTiles().contains(pos)) {
                             symbol = '!';
+                            warning = true;
                         }
 
                         if (boss.getActiveAttackTiles().contains(pos)) {
                             symbol = '~';
+                            activeAttack = true;
                         }
                     }
                 }
@@ -117,13 +123,21 @@ public class TerminalUI {
                     playerIndex++;
                 }
 
+                // Warna player mengikuti status bahaya tile.
+                TextColor overrideColor = activeAttack
+                    ? TextColor.ANSI.RED_BRIGHT
+                    : warning
+                        ? TextColor.ANSI.YELLOW_BRIGHT
+                        : null;
+
                 drawTile(
                     graphics,
                     startX + x * tileWidth,
                     startY + y * tileHeight,
                     symbol,
                     tileWidth,
-                    tileHeight
+                    tileHeight,
+                    overrideColor
                 );
             }
         }
@@ -211,7 +225,8 @@ public class TerminalUI {
             int y,
             char symbol,
             int tileWidth,
-            int tileHeight) {
+            int tileHeight,
+            TextColor overrideColor) {
 
         TextColor color;
 
@@ -280,6 +295,11 @@ public class TerminalUI {
             default:
                 color = TextColor.ANSI.WHITE;
                 break;
+        }
+
+        // Menggunakan warna pengganti jika tile sedang berbahaya.
+        if (overrideColor != null) {
+            color = overrideColor;
         }
 
         graphics.setForegroundColor(color);
