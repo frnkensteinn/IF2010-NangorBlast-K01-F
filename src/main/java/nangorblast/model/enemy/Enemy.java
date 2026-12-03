@@ -48,5 +48,6 @@ public class Enemy {
     }
 
     public char getSymbol() {
-    return 'E';
+        return 'E';
+    }
 }
