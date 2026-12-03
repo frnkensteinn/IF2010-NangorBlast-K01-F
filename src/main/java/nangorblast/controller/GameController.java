@@ -4,6 +4,7 @@ import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.util.function.Consumer;
 import nangorblast.game.Game;
+import nangorblast.game.GameState;
 import nangorblast.view.GameWindow;
 
 public class GameController implements KeyListener {
@@ -55,7 +56,11 @@ public class GameController implements KeyListener {
             try {
                 Game game = Game.getInstance();
                 if (game != null && game.getInputState() != null) {
+                    GameState state = game.getGameState();
                     game.getInputState().handleInput(cmd, game);
+                    if (code == KeyEvent.VK_M && (state == GameState.WIN || state == GameState.LOSE)) {
+                        window.switchPanel("MENU");
+                    }
                 }
             } catch (Exception ignored) {
             }
@@ -71,6 +76,7 @@ public class GameController implements KeyListener {
             case KeyEvent.VK_SPACE: return " ";
             case KeyEvent.VK_B: return "b";
             case KeyEvent.VK_E: return "e";
+            case KeyEvent.VK_R: return "r";
             case KeyEvent.VK_1: return "1";
             case KeyEvent.VK_2: return "2";
             case KeyEvent.VK_3: return "3";

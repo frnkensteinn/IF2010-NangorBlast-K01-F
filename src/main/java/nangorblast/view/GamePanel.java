@@ -13,6 +13,7 @@ import java.util.List;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 import nangorblast.game.Game;
+import nangorblast.game.GameState;
 import nangorblast.model.Position;
 import nangorblast.model.bomb.Bomb;
 import nangorblast.model.bomb.BombType;
@@ -21,27 +22,43 @@ import nangorblast.model.enemy.Enemy;
 import nangorblast.model.explosion.Explosion;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.player.Player;
+import nangorblast.model.powerup.PowerUpTile;
 
 public class GamePanel extends JPanel {
     private GameWindow window;
     private int tileSize = 50;
-    private int hudHeight = 60;
+    private int hudHeight = 64;
 
     private char[][] mapGrid;
     private int playerX = 1;
     private int playerY = 1;
-    private int player2X = -1;
-    private int player2Y = -1;
     private int lives = 3;
     private int score = 0;
     private int remainingTime = 300;
     private String selectedBombType = "NORMAL";
     private boolean paused = false;
+    private GameState gameState = GameState.PLAYING;
 
+    private List<Player> playersList = new ArrayList<>();
     private List<Enemy> enemies = new ArrayList<>();
     private List<Bomb> activeBombs = new ArrayList<>();
     private List<Position> activeExplosions = new ArrayList<>();
+    private List<PowerUpTile> activePowerUps = new ArrayList<>();
     private Timer refreshTimer;
+
+    private static final Color[] PLAYER_COLORS = {
+        new Color(37, 99, 235),
+        new Color(16, 185, 129),
+        new Color(234, 88, 12),
+        new Color(147, 51, 234)
+    };
+
+    private static final Color[] PLAYER_VISOR_COLORS = {
+        new Color(191, 219, 254),
+        new Color(209, 250, 229),
+        new Color(254, 215, 170),
+        new Color(243, 232, 255)
+    };
 
     public GamePanel(GameWindow window) {
         this.window = window;
@@ -65,6 +82,8 @@ public class GamePanel extends JPanel {
             Game game = Game.getInstance();
             if (game == null) return;
 
+            this.gameState = game.getGameState();
+
             GameMap map = game.getMap();
             if (map != null) {
                 int h = map.getHeight();
@@ -82,8 +101,9 @@ public class GamePanel extends JPanel {
             }
 
             List<Player> players = game.getPlayers();
-            if (players != null && !players.isEmpty()) {
-                Player p1 = players.get(0);
+            this.playersList = (players != null) ? new ArrayList<>(players) : new ArrayList<>();
+            if (!this.playersList.isEmpty()) {
+                Player p1 = this.playersList.get(0);
                 if (p1 != null && p1.getPosition() != null) {
                     this.playerX = p1.getPosition().getX();
                     this.playerY = p1.getPosition().getY();
@@ -92,19 +112,13 @@ public class GamePanel extends JPanel {
                         this.selectedBombType = p1.getSelectedBombType().name();
                     }
                 }
-                if (players.size() > 1 && players.get(1) != null && players.get(1).getPosition() != null) {
-                    this.player2X = players.get(1).getPosition().getX();
-                    this.player2Y = players.get(1).getPosition().getY();
-                } else {
-                    this.player2X = -1;
-                    this.player2Y = -1;
-                }
             }
 
             this.score = game.getScore();
             this.remainingTime = game.getTimer();
             this.enemies = game.getEnemies();
             this.activeBombs = game.getBombs();
+            this.activePowerUps = game.getPowerUps();
 
             List<Explosion> exps = game.getExplosions();
             List<Position> expPositions = new ArrayList<>();
@@ -148,10 +162,13 @@ public class GamePanel extends JPanel {
         drawHUD(g2d);
         g2d.translate(0, hudHeight);
         drawMap(g2d);
+        drawPowerUps(g2d);
         drawEntities(g2d);
         drawBossBar(g2d);
 
-        if (paused) {
+        if (gameState == GameState.WIN || gameState == GameState.LOSE) {
+            drawEndOverlay(g2d, gameState == GameState.WIN);
+        } else if (paused || gameState == GameState.PAUSED) {
             drawPauseOverlay(g2d);
         }
     }
@@ -163,27 +180,69 @@ public class GamePanel extends JPanel {
         g.setColor(new Color(56, 189, 248, 120));
         g.fillRect(0, hudHeight - 2, getWidth(), 2);
 
-        g.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        boolean isMultiplayer = playersList.size() > 1;
 
-        drawHudBadge(g, 14, 14, 145, 32);
-        g.setColor(new Color(148, 163, 184));
-        g.drawString("LIVES", 24, 35);
-        for (int i = 0; i < Math.max(lives, 0); i++) {
-            g.setColor(new Color(244, 63, 94));
-            g.fillOval(72 + i * 24, 22, 16, 16);
+        if (!isMultiplayer) {
+            g.setFont(new Font("Segoe UI", Font.BOLD, 13));
+
+            drawHudBadge(g, 14, 15, 145, 34);
+            g.setColor(new Color(148, 163, 184));
+            g.drawString("LIVES", 24, 37);
+            for (int i = 0; i < Math.max(lives, 0); i++) {
+                g.setColor(new Color(244, 63, 94));
+                g.fillOval(72 + i * 24, 24, 16, 16);
+            }
+
+            drawHudBadge(g, 172, 15, 155, 34);
+            g.setColor(new Color(250, 204, 21));
+            g.drawString("SCORE: " + score, 186, 37);
+
+            drawHudBadge(g, 340, 15, 145, 34);
+            g.setColor(remainingTime <= 30 ? new Color(248, 113, 113) : new Color(125, 211, 252));
+            g.drawString("TIME: " + remainingTime + "s", 356, 37);
+
+            drawHudBadge(g, 498, 15, 188, 34);
+            g.setColor(new Color(192, 132, 252));
+            g.drawString("BOMB: " + selectedBombType, 512, 37);
+        } else {
+            Player p1 = playersList.get(0);
+            Player p2 = playersList.get(1);
+            int p1Lives = (p1 != null) ? Math.max(0, p1.getLives()) : 0;
+            int p2Lives = (p2 != null) ? Math.max(0, p2.getLives()) : 0;
+            String p1Bomb = (p1 != null && p1.getSelectedBombType() != null) ? p1.getSelectedBombType().name() : "NORMAL";
+            String p2Bomb = (p2 != null && p2.getSelectedBombType() != null) ? p2.getSelectedBombType().name() : "NORMAL";
+
+            drawHudBadge(g, 10, 8, 228, 48);
+            g.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            g.setColor(new Color(96, 165, 250));
+            g.drawString("P1", 20, 26);
+            for (int i = 0; i < p1Lives; i++) {
+                g.setColor(new Color(244, 63, 94));
+                g.fillOval(42 + i * 18, 15, 13, 13);
+            }
+            g.setFont(new Font("Segoe UI", Font.BOLD, 11));
+            g.setColor(new Color(192, 132, 252));
+            g.drawString("BOMB: " + p1Bomb, 20, 46);
+
+            drawHudBadge(g, 246, 8, 208, 48);
+            g.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            g.setColor(new Color(250, 204, 21));
+            g.drawString("SCORE: " + score, 260, 26);
+            g.setColor(remainingTime <= 30 ? new Color(248, 113, 113) : new Color(125, 211, 252));
+            g.drawString("TIME: " + remainingTime + "s", 260, 46);
+
+            drawHudBadge(g, 462, 8, 228, 48);
+            g.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            g.setColor(new Color(52, 211, 153));
+            g.drawString("P2", 472, 26);
+            for (int i = 0; i < p2Lives; i++) {
+                g.setColor(new Color(244, 63, 94));
+                g.fillOval(494 + i * 18, 15, 13, 13);
+            }
+            g.setFont(new Font("Segoe UI", Font.BOLD, 11));
+            g.setColor(new Color(192, 132, 252));
+            g.drawString("BOMB: " + p2Bomb, 472, 46);
         }
-
-        drawHudBadge(g, 172, 14, 155, 32);
-        g.setColor(new Color(250, 204, 21));
-        g.drawString("SCORE: " + score, 186, 35);
-
-        drawHudBadge(g, 340, 14, 145, 32);
-        g.setColor(remainingTime <= 30 ? new Color(248, 113, 113) : new Color(125, 211, 252));
-        g.drawString("TIME: " + remainingTime + "s", 356, 35);
-
-        drawHudBadge(g, 498, 14, 188, 32);
-        g.setColor(new Color(192, 132, 252));
-        g.drawString("BOMB: " + selectedBombType, 512, 35);
     }
 
     private void drawHudBadge(Graphics2D g, int x, int y, int w, int h) {
@@ -263,9 +322,80 @@ public class GamePanel extends JPanel {
                         g.setFont(new Font("Segoe UI", Font.BOLD, 12));
                         g.drawString("EXIT", px + 12, py + 30);
                         break;
+                    case '+':
+                    case 'f':
+                    case 's':
+                    case 'r':
+                    case 'h':
+                    case 'k':
+                        drawPowerUpIcon(g, px, py, tile);
+                        break;
                 }
             }
         }
+    }
+
+    private void drawPowerUps(Graphics2D g) {
+        if (activePowerUps == null) return;
+        for (PowerUpTile pu : activePowerUps) {
+            if (pu == null || pu.getPosition() == null) continue;
+            int px = pu.getPosition().getX() * tileSize;
+            int py = pu.getPosition().getY() * tileSize;
+            drawPowerUpIcon(g, px, py, pu.getSymbol());
+        }
+    }
+
+    private void drawPowerUpIcon(Graphics2D g, int px, int py, char symbol) {
+        Color bg;
+        Color border;
+        String label;
+
+        switch (symbol) {
+            case '+': // Bomb Up
+                bg = new Color(37, 99, 235);
+                border = new Color(191, 219, 254);
+                label = "+B";
+                break;
+            case 'f': // Fire Up
+                bg = new Color(234, 88, 12);
+                border = new Color(254, 215, 170);
+                label = "F+";
+                break;
+            case 's': // Speed Up
+                bg = new Color(202, 138, 4);
+                border = new Color(254, 240, 138);
+                label = "S+";
+                break;
+            case 'r': // Remote Detonator
+                bg = new Color(147, 51, 234);
+                border = new Color(233, 213, 255);
+                label = "R";
+                break;
+            case 'h': // Heart (Extra Life)
+                bg = new Color(225, 29, 72);
+                border = new Color(254, 205, 211);
+                label = "HP";
+                break;
+            case 'k': // Shield
+                bg = new Color(13, 148, 136);
+                border = new Color(153, 246, 228);
+                label = "SH";
+                break;
+            default:
+                return;
+        }
+
+        g.setColor(bg);
+        g.fillRoundRect(px + 8, py + 8, tileSize - 16, tileSize - 16, 12, 12);
+        g.setColor(border);
+        g.setStroke(new BasicStroke(2f));
+        g.drawRoundRect(px + 8, py + 8, tileSize - 16, tileSize - 16, 12, 12);
+        g.setStroke(new BasicStroke(1f));
+
+        g.setColor(Color.WHITE);
+        g.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        int textX = px + (label.length() == 1 ? 20 : 16);
+        g.drawString(label, textX, py + 30);
     }
 
     private void drawEntities(Graphics2D g) {
@@ -350,20 +480,33 @@ public class GamePanel extends JPanel {
             g.fillOval(ex + 12, ey + 12, tileSize - 24, tileSize - 24);
         }
 
-        int px = playerX * tileSize;
-        int py = playerY * tileSize;
-        g.setColor(new Color(37, 99, 235));
-        g.fillOval(px + 8, py + 8, tileSize - 16, tileSize - 16);
-        g.setColor(new Color(191, 219, 254));
-        g.fillRoundRect(px + 14, py + 15, tileSize - 28, 10, 6, 6);
+        if (!playersList.isEmpty()) {
+            for (int i = 0; i < playersList.size(); i++) {
+                Player p = playersList.get(i);
+                if (p == null || p.getLives() <= 0 || p.getPosition() == null) continue;
+                int px = p.getPosition().getX() * tileSize;
+                int py = p.getPosition().getY() * tileSize;
+                Color bodyColor = PLAYER_COLORS[i % PLAYER_COLORS.length];
+                Color visorColor = PLAYER_VISOR_COLORS[i % PLAYER_VISOR_COLORS.length];
 
-        if (player2X >= 0 && player2Y >= 0) {
-            int p2x = player2X * tileSize;
-            int p2y = player2Y * tileSize;
-            g.setColor(new Color(16, 185, 129));
-            g.fillOval(p2x + 8, p2y + 8, tileSize - 16, tileSize - 16);
-            g.setColor(new Color(209, 250, 229));
-            g.fillRoundRect(p2x + 14, p2y + 15, tileSize - 28, 10, 6, 6);
+                g.setColor(bodyColor);
+                g.fillOval(px + 8, py + 8, tileSize - 16, tileSize - 16);
+                g.setColor(visorColor);
+                g.fillRoundRect(px + 14, py + 15, tileSize - 28, 10, 6, 6);
+
+                if (playersList.size() > 1) {
+                    g.setColor(Color.WHITE);
+                    g.setFont(new Font("Segoe UI", Font.BOLD, 10));
+                    g.drawString("P" + (i + 1), px + 19, py + 38);
+                }
+            }
+        } else {
+            int px = playerX * tileSize;
+            int py = playerY * tileSize;
+            g.setColor(PLAYER_COLORS[0]);
+            g.fillOval(px + 8, py + 8, tileSize - 16, tileSize - 16);
+            g.setColor(PLAYER_VISOR_COLORS[0]);
+            g.fillRoundRect(px + 14, py + 15, tileSize - 28, 10, 6, 6);
         }
     }
 
@@ -405,6 +548,37 @@ public class GamePanel extends JPanel {
         g.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         g.setColor(new Color(148, 163, 184));
         g.drawString("Tekan P untuk melanjutkan", 272, 272);
+    }
+
+    private void drawEndOverlay(Graphics2D g, boolean isWin) {
+        g.setColor(new Color(15, 23, 42, 195));
+        g.fillRect(0, 0, getWidth(), 10 * tileSize);
+
+        int boxW = 340;
+        int boxH = 150;
+        int bx = (getWidth() - boxW) / 2;
+        int by = (10 * tileSize - boxH) / 2;
+
+        g.setColor(new Color(30, 41, 59));
+        g.fillRoundRect(bx, by, boxW, boxH, 22, 22);
+        g.setColor(isWin ? new Color(34, 197, 94) : new Color(244, 63, 94));
+        g.setStroke(new BasicStroke(2.5f));
+        g.drawRoundRect(bx, by, boxW, boxH, 22, 22);
+        g.setStroke(new BasicStroke(1f));
+
+        g.setFont(new Font("Segoe UI", Font.BOLD, 30));
+        g.setColor(isWin ? new Color(74, 222, 128) : new Color(251, 113, 133));
+        String title = isWin ? "VICTORY!" : "GAME OVER";
+        int titleX = isWin ? bx + 102 : bx + 84;
+        g.drawString(title, titleX, by + 50);
+
+        g.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        g.setColor(new Color(250, 204, 21));
+        g.drawString("Skor Akhir: " + score, bx + 112, by + 86);
+
+        g.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        g.setColor(new Color(203, 213, 225));
+        g.drawString("R: main lagi, M: menu", bx + 104, by + 120);
     }
 
     public void setPaused(boolean paused) {
