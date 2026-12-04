@@ -77,14 +77,41 @@ public class NormalEnemy extends Enemy {
             patrolPath.add(new Position(9, 7));
             patrolPath.add(new Position(12, 7));
         } else {
-            this.behavior = EnemyBehavior.PATROL;
-            patrolPath.add(pos);
+            // posisi dari Map Maker: jalur dibuat saat update pertama karena butuh map
+            this.behavior = (x + y) % 2 == 0 ? EnemyBehavior.CHASE : EnemyBehavior.PATROL;
         }
+    }
+
+    // bolak-balik di garis lurus terpanjang (horizontal atau vertikal) dari posisi spawn
+    private void buildAutoPatrolPath(GameMap map) {
+        Position[] horizontal = farthestEnds(map, 1, 0);
+        Position[] vertical = farthestEnds(map, 0, 1);
+        Position[] ends = span(horizontal) >= span(vertical) ? horizontal : vertical;
+
+        patrolPath.add(ends[0]);
+        if (!ends[1].equals(ends[0])) patrolPath.add(ends[1]);
+    }
+
+    private Position[] farthestEnds(GameMap map, int dx, int dy) {
+        Position start = position;
+        while (canMoveTo(new Position(start.getX() - dx, start.getY() - dy), map))
+            start = new Position(start.getX() - dx, start.getY() - dy);
+
+        Position end = position;
+        while (canMoveTo(new Position(end.getX() + dx, end.getY() + dy), map))
+            end = new Position(end.getX() + dx, end.getY() + dy);
+
+        return new Position[] { start, end };
+    }
+
+    private int span(Position[] ends) {
+        return Math.abs(ends[0].getX() - ends[1].getX()) + Math.abs(ends[0].getY() - ends[1].getY());
     }
 
     @Override
     public void update(double deltaTime, GameMap map, List<Player> players) {
         if (defeated || position == null) return;
+        if (patrolPath.isEmpty() && map != null) buildAutoPatrolPath(map);
 
         moveTimer += deltaTime;
         double moveInterval = 1.0 / speed;
@@ -126,11 +153,15 @@ public class NormalEnemy extends Enemy {
             currentPathIndex = (currentPathIndex + 1) % patrolPath.size();
             target = patrolPath.get(currentPathIndex);
         }
-        moveTowards(target, map);
+        // terhalang enemy lain: putar balik ke titik berikutnya supaya tidak saling tunggu
+        if (!moveTowards(target, map)) {
+            currentPathIndex = (currentPathIndex + 1) % patrolPath.size();
+        }
     }
 
-    private void moveTowards(Position target, GameMap map) {
-        if (target == null || position.equals(target)) return;
+    // true kalau enemy berhasil maju satu tile
+    private boolean moveTowards(Position target, GameMap map) {
+        if (target == null || position.equals(target)) return false;
 
         Queue<Position> queue = new ArrayDeque<>();
         Map<Position, Position> parent = new HashMap<>();
@@ -160,10 +191,13 @@ public class NormalEnemy extends Enemy {
             while (parent.get(step) != null && !parent.get(step).equals(position)) {
                 step = parent.get(step);
             }
-            if (canMoveTo(step, map)) {
+            // tidak boleh masuk ke tile enemy lain atau boss
+            if (canMoveTo(step, map) && !Game.getInstance().isEnemyAt(step)) {
                 this.position = step;
+                return true;
             }
         }
+        return false;
     }
 
     private boolean canMoveTo(Position pos, GameMap map) {
