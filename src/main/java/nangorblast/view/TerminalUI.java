@@ -1,4 +1,3 @@
-
 // TerminalUI merupakan adapter Lanterna untuk menampilkan map, objek permainan,
 // status Player, timer, score, dan instruksi kontrol pada terminal.
 
@@ -9,6 +8,8 @@ import com.googlecode.lanterna.TextColor;
 import com.googlecode.lanterna.graphics.TextGraphics;
 import com.googlecode.lanterna.screen.Screen;
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 import nangorblast.game.Game;
 import nangorblast.game.GameState;
 import nangorblast.game.MultiplayerSession;
@@ -24,6 +25,11 @@ public class TerminalUI {
 
     private final Screen screen;
 
+    // F05: dipakai untuk tahu kapan HP boss berkurang, supaya B bisa berkedip.
+    private static final long HIT_FLASH_NANOS = 600_000_000L;
+    private final Map<Enemy, Integer> lastBossHealth = new HashMap<>();
+    private final Map<Enemy, Long> bossHitUntil = new HashMap<>();
+
     // Constructor untuk menghubungkan TerminalUI dengan Screen.
     public TerminalUI(Screen screen) {
         this.screen = screen;
@@ -35,6 +41,8 @@ public class TerminalUI {
 
         TextGraphics graphics = screen.newTextGraphics();
         TerminalSize size = screen.getTerminalSize();
+
+        updateBossHits();
 
         int terminalWidth = size.getColumns();
         int terminalHeight = size.getRows();
@@ -106,29 +114,34 @@ public class TerminalUI {
                 }
 
                 // Menggambar Enemy.
+                TextColor bossColor = null;
                 for (Enemy enemy : Game.getInstance().getEnemies()) {
                     if (!enemy.isDefeated() && enemy.getPosition().equals(pos)) {
                         symbol = Character.toUpperCase(enemy.getSymbol());
+                        if (enemy instanceof BossEnemy) {
+                            bossColor = bossColor((BossEnemy) enemy);
+                        }
                     }
                 }
 
-                // Menggambar Player.
+                // Menggambar Player. F07.2 memakai P; mode 2 player memakai 1 dan 2.
                 int playerIndex = 0;
+                boolean singlePlayer = session.getPlayers().size() == 1;
 
                 for (Player player : session.getPlayers()) {
                     if (player.getLives() > 0 && player.getPosition().equals(pos)) {
-                        symbol = (char) ('1' + playerIndex);
+                        symbol = singlePlayer ? 'P' : (char) ('1' + playerIndex);
                     }
 
                     playerIndex++;
                 }
 
-                // Warna player mengikuti status bahaya tile.
+                // Warna indikator bahaya tetap didahulukan; selain itu gunakan warna Boss.
                 TextColor overrideColor = activeAttack
                     ? TextColor.ANSI.RED_BRIGHT
                     : warning
                         ? TextColor.ANSI.YELLOW_BRIGHT
-                        : null;
+                        : bossColor;
 
                 drawTile(
                     graphics,
@@ -183,6 +196,13 @@ public class TerminalUI {
                 + " | STATE: " + Game.getInstance().getGameState()
         );
 
+        // F05: HP, fase, dan status rentan boss.
+        String bossStatus = bossStatus();
+        if (bossStatus != null) {
+            graphics.setForegroundColor(TextColor.ANSI.MAGENTA_BRIGHT);
+            graphics.putString(startX, statusY++, bossStatus);
+        }
+
         // Instruksi kontrol.
         graphics.setForegroundColor(TextColor.ANSI.WHITE);
 
@@ -216,6 +236,61 @@ public class TerminalUI {
         }
 
         screen.refresh();
+    }
+
+    // Mencatat boss yang HP-nya baru berkurang sejak frame sebelumnya.
+    private void updateBossHits() {
+        long now = System.nanoTime();
+        for (Enemy enemy : Game.getInstance().getEnemies()) {
+            if (!(enemy instanceof BossEnemy)) continue;
+            Integer before = lastBossHealth.put(enemy, enemy.getHealth());
+            if (before != null && enemy.getHealth() < before) {
+                bossHitUntil.put(enemy, now + HIT_FLASH_NANOS);
+            }
+        }
+    }
+
+    private boolean recentlyHit(Enemy boss) {
+        Long until = bossHitUntil.get(boss);
+        return until != null && System.nanoTime() < until;
+    }
+
+    // Kedip merah saat baru kena, cyan saat rentan, warna biasa saat kebal.
+    private TextColor bossColor(BossEnemy boss) {
+        if (recentlyHit(boss)) {
+            boolean blinkOn = (System.nanoTime() / 100_000_000L) % 2 == 0;
+            return blinkOn ? TextColor.ANSI.RED_BRIGHT : TextColor.ANSI.WHITE_BRIGHT;
+        }
+        return boss.isVulnerable() ? TextColor.ANSI.CYAN_BRIGHT : null;
+    }
+
+    // Contoh: "LEVIATHAN HP 6/8 | PHASE 1 | VULNERABLE".
+    private String bossStatus() {
+        boolean bossExists = false;
+        for (Enemy enemy : Game.getInstance().getEnemies()) {
+            if (!(enemy instanceof BossEnemy)) continue;
+            bossExists = true;
+            if (enemy.isDefeated()) continue;
+
+            BossEnemy boss = (BossEnemy) enemy;
+            String state = recentlyHit(boss) ? "HIT!"
+                : boss.isVulnerable() ? "VULNERABLE" : "IMMUNE";
+            return boss.getClass().getSimpleName().toUpperCase()
+                + " HP " + boss.getHealth() + "/" + boss.getMaxHealth()
+                + " | PHASE " + boss.getCurrentPhase()
+                + " | " + state;
+        }
+
+        if (!bossExists) return null;
+
+        // Syarat menang: boss dan semua enemy habis, lalu player ke X.
+        int left = 0;
+        for (Enemy enemy : Game.getInstance().getEnemies()) {
+            if (!enemy.isDefeated()) left++;
+        }
+        return left > 0
+            ? "BOSS DEFEATED | ENEMY LEFT: " + left
+            : "ALL ENEMIES DEFEATED - GO TO EXIT X";
     }
 
     // Menggambar satu tile berdasarkan simbol dan jenis objek.
@@ -311,10 +386,6 @@ public class TerminalUI {
                 tile = repeat('#', tileWidth);
                 break;
 
-            case 'W':
-                tile = tileWidth == 3 ? "~~~" : "~~";
-                break;
-
             case 'G':
                 tile = tileWidth == 3 ? "[G]" : "G";
                 break;
@@ -347,8 +418,6 @@ public class TerminalUI {
 
             if (symbol == '#') {
                 lowerTile = repeat('#', tileWidth);
-            } else if (symbol == 'W') {
-                lowerTile = "~~~";
             } else {
                 lowerTile = repeat(' ', tileWidth);
             }

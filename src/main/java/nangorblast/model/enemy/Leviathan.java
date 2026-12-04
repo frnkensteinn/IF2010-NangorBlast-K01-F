@@ -13,6 +13,8 @@ public class Leviathan extends BossEnemy {
     private final List<Position> bubbleProjectiles = new ArrayList<>();
     private final List<Position> bubbleTargets = new ArrayList<>();
     private double bubbleStepTimer = 0.0;
+    // F05.3.1: seluruh jalur gelembung, ditampilkan sebagai peringatan sebelum serangan aktif
+    private final List<Position> bubblePath = new ArrayList<>();
 
     private static final String[] SKILLS = {
         "TAIL_SPLASH", "ANGLER_SMASH", "BUBBLE_ATTACK", "TSUNAMI"
@@ -32,6 +34,7 @@ public class Leviathan extends BossEnemy {
     protected void chooseNextAttack(Position targetPos, GameMap map) {
         bubbleProjectiles.clear();
         bubbleTargets.clear();
+        bubblePath.clear();
         bubbleStepTimer = 0.0;
 
         String chosen;
@@ -69,6 +72,15 @@ public class Leviathan extends BossEnemy {
                 advanceBubbles(map);
             }
         }
+    }
+
+    // Hanya tampilan peringatan yang memakai jalur penuh.
+    // warningTiles tetap berisi langkah pertama, karena BossEnemy menyalakan isinya sebagai area serangan.
+    @Override
+    public List<Position> getWarningTiles() {
+        if (state == BossState.WARNING && "BUBBLE_ATTACK".equals(attackPattern) && !bubblePath.isEmpty())
+            return new ArrayList<>(bubblePath);
+        return super.getWarningTiles();
     }
 
     @Override
@@ -120,6 +132,13 @@ public class Leviathan extends BossEnemy {
             warningTiles.add(firstStep);
             bubbleProjectiles.add(firstStep);
             bubbleTargets.add(targetPos);
+        }
+        // jalur dihitung dengan langkah yang sama seperti advanceBubbles, jadi tile yang diberi ! sama dengan yang nanti kena
+        Position step = firstStep;
+        for (int i = 0; step != null && i < 50; i++) {
+            if (!bubblePath.contains(step)) bubblePath.add(step);
+            if (step.equals(targetPos)) break;
+            step = getNextBubbleStep(step, targetPos, map);
         }
     }
 
