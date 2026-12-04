@@ -442,7 +442,7 @@ public class MenuPanel extends JPanel {
         g2.fillRect(0, 0, w, h);
 
         int cardW = Math.min(580, w - 40);
-        int cardH = 446;
+        int cardH = 520;
         int cx = (w - cardW) / 2;
         int cy = (h - cardH) / 2;
 
@@ -465,13 +465,32 @@ public class MenuPanel extends JPanel {
         PixelFontRenderer.drawTextWithShadow(g2, "JENIS BOM:", lx, sy + 164, 2, VIOLET, OUTLINE);
         int frame = ((int) (timeSec * 8)) % 6;
         g2.drawImage(Sprite128Renderer.getBombSprite(BombType.NORMAL, frame), lx, sy + 184, 32, 32, null);
-        PixelFontRenderer.drawTextWithShadow(g2, "[1] NORMAL - RADIUS 2", lx + 40, sy + 195, 1, AQUA_GLOW, OUTLINE);
+        PixelFontRenderer.drawTextWithShadow(g2, "[1] NORMAL - RADIUS SESUAI RANGE", lx + 40, sy + 195, 1, AQUA_GLOW, OUTLINE);
 
         g2.drawImage(Sprite128Renderer.getBombSprite(BombType.PUMPED, frame), lx, sy + 220, 32, 32, null);
-        PixelFontRenderer.drawTextWithShadow(g2, "[2] PUMPED - RADIUS 4 BESAR", lx + 40, sy + 231, 1, VIOLET, OUTLINE);
+        PixelFontRenderer.drawTextWithShadow(g2, "[2] PUMPED - RADIUS +2", lx + 40, sy + 231, 1, VIOLET, OUTLINE);
 
         g2.drawImage(Sprite128Renderer.getBombSprite(BombType.REMOTE, frame), lx, sy + 256, 32, 32, null);
         PixelFontRenderer.drawTextWithShadow(g2, "[3] REMOTE - LEDAK MANUAL [E]", lx + 40, sy + 267, 1, CORAL_RED, OUTLINE);
+
+        // F06: legenda Power-Up yang muncul dari Destructible Block
+        int rx = cx + 300;
+        PixelFontRenderer.drawTextWithShadow(g2, "POWER-UP:", rx, sy + 164, 2, SUN_GOLD, OUTLINE);
+        char[] symbols = {'+', 'f', 's', 'r', 'h', 'k'};
+        String[] effects = {
+            "BOMB UP - KAPASITAS +1",
+            "FIRE UP - RANGE +1",
+            "SPEED UP - LEBIH CEPAT",
+            "REMOTE - BUKA BOM [3]",
+            "HEART - NYAWA +1",
+            "SHIELD - TAHAN 1 DAMAGE"
+        };
+        for (int i = 0; i < symbols.length; i++) {
+            int iy = sy + 186 + i * 27;
+            ArcadeGuiRenderer.drawPowerUpIcon(g2, rx, iy, 22, symbols[i], frame);
+            PixelFontRenderer.drawTextWithShadow(g2, effects[i], rx + 30, iy + 8, 1,
+                    ArcadeGuiRenderer.powerUpColor(symbols[i]), OUTLINE);
+        }
 
         int btnW = 190;
         int btnH = 42;

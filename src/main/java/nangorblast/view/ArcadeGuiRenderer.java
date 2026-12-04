@@ -420,4 +420,54 @@ public class ArcadeGuiRenderer {
             g.fillRect(x + w - 2, y + h - 2, 2, 2);
         }
     }
+
+    // F06: ikon, nama, dan warna Power-Up dipakai bersama oleh map, legenda, dan popup
+
+    public static Color powerUpColor(char symbol) {
+        switch (symbol) {
+            case '+': return new Color(14, 165, 233);
+            case 'f': return new Color(244, 63, 94);
+            case 's': return new Color(250, 204, 21);
+            case 'r': return new Color(239, 68, 68);
+            case 'h': return new Color(236, 72, 153);
+            case 'k': return new Color(16, 185, 129);
+            default: return Color.WHITE;
+        }
+    }
+
+    public static String powerUpName(char symbol) {
+        switch (symbol) {
+            case '+': return "BOMB UP";
+            case 'f': return "FIRE UP";
+            case 's': return "SPEED UP";
+            case 'r': return "REMOTE";
+            case 'h': return "+1 HP";
+            case 'k': return "SHIELD";
+            default: return "";
+        }
+    }
+
+    private static String powerUpTag(char symbol) {
+        switch (symbol) {
+            case '+': return "+B";
+            case 'f': return "F+";
+            case 's': return "S+";
+            case 'h': return "HP";
+            case 'k': return "SH";
+            default: return "";
+        }
+    }
+
+    public static void drawPowerUpIcon(Graphics2D g, int x, int y, int size, char symbol, int frame) {
+        if (symbol == 'r') {
+            g.drawImage(Sprite128Renderer.getRemoteCollectibleSprite(frame), x, y, size, size, null);
+            return;
+        }
+        String tag = powerUpTag(symbol);
+        if (tag.isEmpty()) return;
+        int scale = size >= 28 ? 2 : 1;
+        drawPixelBox(g, x, y, size, size, powerUpColor(symbol), Color.WHITE);
+        PixelFontRenderer.drawCenteredText(g, tag, x + size / 2, y + size / 2 - PixelFontRenderer.measureHeight(scale) / 2,
+                scale, Color.WHITE, new Color(8, 14, 28));
+    }
 }

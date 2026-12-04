@@ -33,6 +33,7 @@ import nangorblast.model.enemy.Enemy;
 import nangorblast.model.explosion.Explosion;
 import nangorblast.model.map.GameMap;
 import nangorblast.model.player.Player;
+import nangorblast.model.powerup.PowerUpTile;
 
 public class GamePanel extends JPanel {
 
@@ -73,12 +74,16 @@ public class GamePanel extends JPanel {
         final double duration;
 
         FloatingPopup(double x, double y, String text, Color color) {
+            this(x, y, text, color, 0.85);
+        }
+
+        FloatingPopup(double x, double y, String text, Color color, double maxDuration) {
             this.x = x;
             this.y = y;
             this.text = text;
             this.color = color;
             this.elapsed = 0.0;
-            this.duration = 0.85;
+            this.duration = maxDuration;
         }
     }
 
@@ -156,12 +161,12 @@ public class GamePanel extends JPanel {
     private String selectedBombType = "NORMAL";
     private String lastAnnouncedBomb = "NORMAL";
     private double bombSwitchBannerTimer = 0.0;
-    private int currentBlastRange = 2;
+    private int currentBlastRange = 1;
 
     private String p2SelectedBombType = "NORMAL";
     private String p2LastAnnouncedBomb = "NORMAL";
     private double p2BombSwitchBannerTimer = 0.0;
-    private int p2BlastRange = 2;
+    private int p2BlastRange = 1;
 
     private boolean paused = false;
     private boolean won = false;
@@ -188,8 +193,9 @@ public class GamePanel extends JPanel {
     private final Map<String, Boolean> switchToggledStates = new HashMap<>();
     private final Set<String> switchOccupiedKeys = new HashSet<>();
 
-    private final Map<String, BombType> trackedBombTypes = new HashMap<>();
-    private final Map<String, Integer> trackedBombRanges = new HashMap<>();
+    // dilacak per objek, bukan per posisi, supaya bomb yang ditendang tidak dianggap bomb baru
+    private final Set<Bomb> trackedBombs = new HashSet<>();
+    private Map<Position, Character> knownPowerUps = new HashMap<>();
     private final Set<String> activeExplosionKeys = new HashSet<>();
     private final List<VisualExplosion> visualExplosions = new ArrayList<>();
     private final List<FloatingPopup> floatingPopups = new ArrayList<>();
@@ -388,8 +394,8 @@ public class GamePanel extends JPanel {
         enemyRenderY.clear();
         switchToggledStates.clear();
         switchOccupiedKeys.clear();
-        trackedBombTypes.clear();
-        trackedBombRanges.clear();
+        trackedBombs.clear();
+        knownPowerUps.clear();
         activeExplosionKeys.clear();
         visualExplosions.clear();
         floatingPopups.clear();
@@ -465,6 +471,13 @@ public class GamePanel extends JPanel {
 
     public void syncFromGame() {
         syncFromGame(0.016);
+    }
+
+    // range yang benar-benar dipakai bomb terpilih, ikut naik setelah Fire Up
+    private int realBlastRange(Player p) {
+        return p.getSelectedBombType() == BombType.PUMPED
+                ? Math.min(p.getBlastRange() + 2, 7)
+                : p.getBlastRange();
     }
 
     private void syncFromGame(double dt) {
@@ -554,7 +567,7 @@ public class GamePanel extends JPanel {
                     if (p1.getSelectedBombType() != null) {
                         String newType = p1.getSelectedBombType().name();
                         this.selectedBombType = newType;
-                        this.currentBlastRange = (p1.getSelectedBombType() == BombType.PUMPED) ? 4 : 2;
+                        this.currentBlastRange = realBlastRange(p1);
                         if (!newType.equals(this.lastAnnouncedBomb)) {
                             this.lastAnnouncedBomb = newType;
                             this.bombSwitchBannerTimer = 1.4;
@@ -570,7 +583,7 @@ public class GamePanel extends JPanel {
                     if (p2.getSelectedBombType() != null) {
                         String newP2Type = p2.getSelectedBombType().name();
                         this.p2SelectedBombType = newP2Type;
-                        this.p2BlastRange = (p2.getSelectedBombType() == BombType.PUMPED) ? 4 : 2;
+                        this.p2BlastRange = realBlastRange(p2);
                         if (!newP2Type.equals(this.p2LastAnnouncedBomb)) {
                             this.p2LastAnnouncedBomb = newP2Type;
                             this.p2BombSwitchBannerTimer = 1.4;
@@ -587,6 +600,24 @@ public class GamePanel extends JPanel {
                     this.overlaySelectedIndex = 0;
                 }
             }
+
+            // power-up yang hilang tepat di posisi player berarti baru saja diambil
+            Map<Position, Character> currentPowerUps = new HashMap<>();
+            for (PowerUpTile tile : game.getPowerUps())
+                currentPowerUps.put(tile.getPosition(), tile.getSymbol());
+            for (Map.Entry<Position, Character> old : knownPowerUps.entrySet()) {
+                if (currentPowerUps.containsKey(old.getKey())) continue;
+                for (int i = 0; i < playersList.size(); i++) {
+                    Player p = playersList.get(i);
+                    if (p == null || !old.getKey().equals(p.getPosition())) continue;
+                    double px = playerRenderX.getOrDefault(i, (double) p.getPosition().getX() * tileSize) + tileSize / 2.0;
+                    double py = playerRenderY.getOrDefault(i, (double) p.getPosition().getY() * tileSize) - 14;
+                    char sym = old.getValue();
+                    floatingPopups.add(new FloatingPopup(px, py, ArcadeGuiRenderer.powerUpName(sym),
+                            ArcadeGuiRenderer.powerUpColor(sym), 1.6));
+                }
+            }
+            knownPowerUps = currentPowerUps;
 
             int newScore = game.getScore();
             if (newScore > this.lastTrackedScore && this.lastTrackedScore >= 0) {
@@ -609,17 +640,10 @@ public class GamePanel extends JPanel {
 
             List<Bomb> bombs = game.getBombs();
             this.activeBombs = (bombs != null) ? new ArrayList<>(bombs) : new ArrayList<>();
-            Map<String, BombType> currentTypes = new HashMap<>();
-            Map<String, Integer> currentRanges = new HashMap<>();
 
             for (Bomb b : this.activeBombs) {
                 if (b == null || b.getPosition() == null) continue;
-                String key = b.getPosition().getX() + "," + b.getPosition().getY();
-                BombType bt = (b.getType() != null) ? b.getType() : BombType.NORMAL;
-                int range = (bt == BombType.PUMPED) ? 4 : 2;
-                currentTypes.put(key, bt);
-                currentRanges.put(key, range);
-                if (!trackedBombTypes.containsKey(key)) {
+                if (!trackedBombs.contains(b)) {
                     triggerNearestPlayerBombAnim(b.getPosition().getX(), b.getPosition().getY());
                 }
             }
@@ -643,21 +667,8 @@ public class GamePanel extends JPanel {
                 }
             }
 
-            for (Map.Entry<String, Integer> oldBomb : trackedBombRanges.entrySet()) {
-                if (!currentRanges.containsKey(oldBomb.getKey()) && !currentExpKeys.contains(oldBomb.getKey())) {
-                    String[] parts = oldBomb.getKey().split(",");
-                    int bx = Integer.parseInt(parts[0]);
-                    int by = Integer.parseInt(parts[1]);
-                    Position center = new Position(bx, by);
-                    List<Position> fallbackTiles = computeFallbackBlastTiles(center, oldBomb.getValue());
-                    spawnVisualExplosion(center, fallbackTiles);
-                }
-            }
-
-            trackedBombTypes.clear();
-            trackedBombTypes.putAll(currentTypes);
-            trackedBombRanges.clear();
-            trackedBombRanges.putAll(currentRanges);
+            trackedBombs.clear();
+            trackedBombs.addAll(this.activeBombs);
             activeExplosionKeys.clear();
             activeExplosionKeys.addAll(currentExpKeys);
             this.activeExplosions = expPositions;
@@ -767,27 +778,8 @@ public class GamePanel extends JPanel {
     private List<Position> computeExplosionTiles(Explosion exp) {
         Position center = exp.getPosition();
         if (center == null) return new ArrayList<>();
-        return computeFallbackBlastTiles(center, exp.getBlastRange());
-    }
-
-    private List<Position> computeFallbackBlastTiles(Position center, int range) {
-        List<Position> tiles = new ArrayList<>();
-        if (center == null) return tiles;
-        tiles.add(center);
-
-        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        for (int[] d : dirs) {
-            for (int i = 1; i <= range; i++) {
-                int nx = center.getX() + d[0] * i;
-                int ny = center.getY() + d[1] * i;
-                if (ny < 0 || ny >= mapGrid.length || nx < 0 || nx >= mapGrid[0].length) break;
-                char tile = mapGrid[ny][nx];
-                if (tile == '#' || tile == 'R' || tile == 'G') break;
-                tiles.add(new Position(nx, ny));
-                if (tile == 'D') break;
-            }
-        }
-        return tiles;
+        // tile asli dari F03, sudah berhenti di block dan gate
+        return exp.getAffectedTiles();
     }
 
     private void initDefaultBlueResortMap() {
@@ -945,22 +937,8 @@ public class GamePanel extends JPanel {
     }
 
     private void drawPowerUpBadge(Graphics2D g, int px, int py, char symbol) {
-        Color fill;
-        String text;
-        switch (symbol) {
-            case '+': fill = new Color(14, 165, 233); text = "+B"; break;
-            case 'f': fill = new Color(244, 63, 94); text = "F+"; break;
-            case 's': fill = new Color(250, 204, 21); text = "S+"; break;
-            case 'h': fill = new Color(236, 72, 153); text = "HP"; break;
-            case 'k': fill = new Color(16, 185, 129); text = "SH"; break;
-            default: return;
-        }
         int bob = (int) Math.round(Math.sin(uiTimeSec * 6.0) * 3.0);
-        int x = px + 10;
-        int y = py + 10 + bob;
-        int s = tileSize - 20;
-        ArcadeGuiRenderer.drawPixelBox(g, x, y, s, s, fill, Color.WHITE);
-        PixelFontRenderer.drawCenteredText(g, text, x + s / 2, y + s / 2 - 4, 2, Color.WHITE, new Color(8, 14, 28));
+        ArcadeGuiRenderer.drawPowerUpIcon(g, px + 10, py + 10 + bob, tileSize - 20, symbol, 0);
     }
 
     private void drawEntities(Graphics2D g) {
@@ -1061,6 +1039,7 @@ public class GamePanel extends JPanel {
                 final Sprite128Renderer.CharacterType pType = (pIdx == 0)
                         ? Sprite128Renderer.CharacterType.PLAYER
                         : Sprite128Renderer.CharacterType.PLAYER_COOP;
+                final boolean shielded = p.isShielded();
 
                 actors.add(new RenderActor(ry + tileSize, () -> {
                     int px = (int) Math.round(rx);
@@ -1072,6 +1051,16 @@ public class GamePanel extends JPanel {
 
                     BufferedImage pSprite = anim.getSprite(pType);
                     g.drawImage(pSprite, px + xOffset, py + yOffset, spriteDrawSize, spriteDrawSize, null);
+
+                    // BXX: gelembung hijau selama shield masih ada
+                    if (shielded) {
+                        int pulse = (int) Math.round(Math.sin(uiTimeSec * 5.0) * 2.0);
+                        g.setColor(new Color(16, 185, 129, 70));
+                        g.fillOval(px - 2 - pulse, py - 10 - pulse, tileSize + 4 + pulse * 2, tileSize + 12 + pulse * 2);
+                        g.setColor(new Color(52, 211, 153));
+                        g.drawOval(px - 2 - pulse, py - 10 - pulse, tileSize + 4 + pulse * 2, tileSize + 12 + pulse * 2);
+                        g.drawOval(px - 1 - pulse, py - 9 - pulse, tileSize + 2 + pulse * 2, tileSize + 10 + pulse * 2);
+                    }
 
                     boolean showBanner = (pIdx == 0 && bombSwitchBannerTimer > 0.0)
                             || (pIdx == 1 && p2BombSwitchBannerTimer > 0.0);
